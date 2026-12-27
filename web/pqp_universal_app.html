@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; child-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none';" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PQP Vault v1.1.0 (Air-Gapped Edition) — Standalone Post-Quantum Provenance (FIPS 205 SLH-DSA + FIPS 204 ML-DSA-65)</title>
+<style>
+  :root {
+    --bg: #0b1120; --panel: #111827; --panel2: #1e293b; --border: #334155;
+    --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --ok: #10b981;
+    --warn: #f59e0b; --err: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    line-height: 1.55; padding: 20px;
+  }
+  .container { max-width: 1160px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px; gap: 12px;
+  }
+  h1 { font-size: 1.32rem; margin: 0; letter-spacing: -0.01em; }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    font-size: 0.77rem; background: #0f2942; color: var(--accent);
+    border: 1px solid #0284c7; padding: 4px 10px; border-radius: 999px; font-weight: 600;
+  }
+  .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .tab-btn {
+    background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+    padding: 9px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.92rem;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px; margin-bottom: 16px;
+  }
+  .card h2 {
+    margin-top: 0; font-size: 1.06rem; color: var(--accent);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.84rem; color: var(--muted); margin-bottom: 4px; font-weight: 600;
+  }
+  input[type="text"], input[type="password"], select, textarea {
+    width: 100%; background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+    font-size: 0.9rem; font-family: inherit;
+  }
+  textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  button.action {
+    background: var(--accent); color: #041322; border: none; border-radius: 6px;
+    padding: 9px 15px; font-weight: 700; cursor: pointer; font-size: 0.89rem;
+  }
+  button.action.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  button.action.success { background: var(--ok); color: #031c12; }
+  button.action.warn { background: var(--warn); color: #1c1102; }
+  button.action:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.help-jump {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 19px; height: 19px; border-radius: 50%; border: 1px solid #0284c7;
+    background: #0f2942; color: #7dd3fc; font-size: 0.73rem; font-weight: 800;
+    cursor: pointer; padding: 0; line-height: 1; flex-shrink: 0;
+  }
+  button.help-jump:hover { background: var(--accent); color: #041322; }
+  .dropzone {
+    border: 2px dashed #475569; border-radius: 10px; padding: 24px 18px;
+    text-align: center; background: rgba(30, 41, 59, 0.45); cursor: pointer; transition: 0.15s;
+  }
+  .dropzone.dragover { border-color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; font-size: 0.82rem; }
+  .status-box {
+    padding: 11px 14px; border-radius: 8px; font-size: 0.88rem; margin-top: 12px;
+    background: var(--panel2); border-left: 4px solid var(--accent); white-space: pre-line;
+  }
+  .status-box.ok { border-left-color: var(--ok); background: rgba(16, 185, 129, 0.12); }
+  .status-box.err { border-left-color: var(--err); background: rgba(239, 68, 68, 0.14); }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.84rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: #cbd5e1; font-weight: 700; background: rgba(30, 41, 59, 0.65); }
+  .hidden { display: none !important; }
+
+  .help-toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    background: var(--panel2); padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .help-toc { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .toc-pill {
+    background: var(--panel2); color: #cbd5e1; border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 12px; font-size: 0.8rem; font-weight: 600;
+    cursor: pointer; text-decoration: none;
+  }
+  .toc-pill:hover { border-color: var(--accent); color: var(--accent); }
+  .help-section {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 20px; margin-bottom: 16px; transition: box-shadow 0.35s, border-color 0.35s;
+  }
+  .help-section.flash-focus {
+    border-color: var(--warn); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+  }
+  .help-section h3 { margin-top: 0; color: var(--accent); font-size: 1.12rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .help-section h4 { color: #e2e8f0; margin: 16px 0 6px 0; font-size: 0.96rem; }
+  .help-section p, .help-section li { color: #cbd5e1; font-size: 0.9rem; }
+  .help-section ul, .help-section ol { padding-left: 20px; margin: 6px 0 12px 0; }
+  .help-section code {
+    background: #1e293b; color: #7dd3fc; padding: 2px 6px; border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem;
+  }
+  .callout {
+    background: rgba(14, 165, 233, 0.1); border-left: 4px solid var(--accent);
+    padding: 10px 14px; border-radius: 6px; margin: 10px 0; font-size: 0.88rem; color: #e2e8f0;
+  }
+  .callout.warn { background: rgba(245, 158, 11, 0.12); border-left-color: var(--warn); }
+
+  #printSheet { display: none; background: #fff; color: #000; padding: 12mm; font-family: monospace; }
+  @media print {
+    body { background: #fff; color: #000; padding: 0; }
+    body:not(.print-manual) .no-print { display: none !important; }
+    body:not(.print-manual) #printSheet { display: block !important; }
+
+    body.print-manual header,
+    body.print-manual .tabs,
+    body.print-manual #tabStamp,
+    body.print-manual #tabVerify,
+    body.print-manual #tabKeys,
+    body.print-manual .help-toolbar,
+    body.print-manual .help-toc,
+    body.print-manual #printSheet { display: none !important; }
+    body.print-manual #tabHelp { display: block !important; }
+    body.print-manual .help-section {
+      background: #fff !important; color: #000 !important; border: 1px solid #999 !important;
+      page-break-inside: avoid;
+    }
+    body.print-manual .help-section h3,
+    body.print-manual .help-section h4,
+    body.print-manual .help-section p,
+    body.print-manual .help-section li,
+    body.print-manual th,
+    body.print-manual td { color: #000 !important; background: transparent !important; border-color: #aaa !important; }
+    body.print-manual code { background: #eee !important; color: #000 !important; }
+  }
+</style>
+</head>
+<body>
+<div class="container no-print">
+  <header>
+    <div>
+      <h1>PQP Vault v1.1.0 — Air-Gapped Single-File Post-Quantum Provenance (PQP-1.0)</h1>
+      <div style="font-size:0.82rem;color:var(--muted);">
+        Zero-Network Double-Click Edition (CSP Locked) &bull; RFC 6962 Merkle + NIST FIPS 205 SLH-DSA + FIPS 204 ML-DSA-65 + ISO 18004 QR
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="badge" id="workerBadge">Initializing Inline PQC Engine...</span>
+      <button class="action secondary" id="btnSelfTest" style="padding:6px 11px;font-size:0.8rem;" title="Run NIST FIPS 204 / RFC 9881 &amp; FIPS 205 Known-Answer Self-Tests">Verify Built-In Self-Test</button>
+      <button class="action warn" id="btnTopHelp" style="padding:6px 12px;font-size:0.82rem;">? Help &amp; Manual</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="tabStamp">1. Stamp &amp; Batch Files</button>
+    <button class="tab-btn" data-tab="tabVerify">2. Verify File or Receipt</button>
+    <button class="tab-btn" data-tab="tabKeys">3. Post-Quantum Keyring</button>
+    <button class="tab-btn" data-tab="tabHelp">4. Help &amp; Reference Manual</button>
+  </div>
+
+  <!-- TAB 1: STAMP & MERKLE BATCH -->
+  <section id="tabStamp">
+    <div class="card">
+      <h2>
+        <span>Step A: Active Signing Identity &amp; Causal Ledger Link</span>
+        <button type="button" class="help-jump" data-help="help-howto" title="Open Step-by-Step Guide">?</button>
+      </h2>
+      <div class="grid-2">
+        <div>
+          <label>
+            Active Key Status
+            <button type="button" class="help-jump" data-help="help-opt-profiles" title="About SLH-DSA &amp; ML-DSA Key Profiles">?</button>
+          </label>
+          <div id="activeKeySummary" class="mono" style="padding:8px;background:var(--panel2);border-radius:6px;">
+            No key loaded yet. Generate or unlock a key in Tab 3 (or click Quick-Generate below).
+          </div>
+          <div class="btn-row">
+            <button class="action secondary" id="btnQuickKey">Quick-Generate Default Key (SLH-DSA-SHA2-128f + ML-DSA-65)</button>
+          </div>
+        </div>
+        <div>
+          <label>
+            Epoch Note / Project Milestone Label
+            <button type="button" class="help-jump" data-help="help-opt-chain" title="About Epoch Notes &amp; Causal Chaining">?</button>
+          </label>
+          <input type="text" id="epochNote" placeholder="e.g., Roof &amp; Solar Inspection Set #1 / Invention Notebook v3" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+            <div>
+              <label>
+                Epoch Index
+                <button type="button" class="help-jump" data-help="help-opt-chain" title="Sequential Epoch Numbering">?</button>
+              </label>
+              <input type="text" id="epochIndex" value="1" />
+            </div>
+            <div>
+              <label>
+                Receipt Packaging Mode
+                <button type="button" class="help-jump" data-help="help-opt-packaging" title="Portable vs. Ultra-Compact Receipts">?</button>
+              </label>
+              <select id="receiptMode">
+                <option value="portable">Portable Standalone (.pqp.json includes root sig)</option>
+                <option value="compact">Ultra-Compact (~400 B path only + separate epoch file)</option>
+              </select>
+            </div>
+          </div>
+          <label style="margin-top:8px;">
+            Predecessor Epoch Chain Hash (64-hex, auto-advances or link prior .epoch.pqp.json)
+            <button type="button" class="help-jump" data-help="help-opt-chain" title="How Hash-Chained Timelines Prevent Backdating/Deletion">?</button>
+          </label>
+          <input type="text" id="prevChainHash" class="mono" value="0000000000000000000000000000000000000000000000000000000000000000" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Step B: Drag &amp; Drop Files into Local Merkle Batch (100% Offline / Air-Gapped)</span>
+        <button type="button" class="help-jump" data-help="help-overview" title="How Merkle Batching Compresses SLH-DSA">?</button>
+      </h2>
+      <div class="dropzone" id="stampDropzone">
+        <strong>Drop 1 to 5,000+ files here</strong> (or click to browse)<br />
+        <span style="font-size:0.83rem;color:var(--muted);">
+          Hashed locally in RAM. Original files stay untouched on disk; browser CSP enforces zero outbound network sockets.
+        </span>
+        <input type="file" id="stampFileInput" multiple class="hidden" />
+      </div>
+
+      <div id="batchFileTableWrap" class="hidden">
+        <table>
+          <thead><tr><th>#</th><th>Filename</th><th>Size</th><th>Local SHA-256 Digest</th></tr></thead>
+          <tbody id="batchFileTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="btn-row">
+        <button class="action" id="btnSignBatch" disabled>Seal Merkle Root with FIPS 205 SLH-DSA</button>
+        <button class="action secondary" id="btnClearBatch">Clear File List</button>
+        <input type="file" id="importPrevEpochInput" accept=".json,.pqp" class="hidden" />
+        <button type="button" class="action secondary" id="btnLinkPriorEpoch">Link Prior .epoch.pqp.json</button>
+      </div>
+
+      <div id="stampStatus" class="status-box">Waiting for files and active signing key.</div>
+
+      <div id="stampOutputs" class="hidden" style="margin-top:14px;">
+        <div class="btn-row">
+          <button class="action success" id="btnDownloadEpoch">Download Master Epoch Anchor (.epoch.pqp.json)</button>
+          <button class="action" id="btnDownloadAllReceipts">Download Per-File Receipts (.pqp.json)</button>
+          <button class="action secondary" id="btnPrintWitness">Print Paper QR Witness Sheet (&lt;180 B QR)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: VERIFY -->
+  <section id="tabVerify" class="hidden">
+    <div class="card">
+      <h2>
+        <span>Independent Offline Verification (Merkle Inclusion + FIPS 205 SLH-DSA + Optional ML-DSA-65)</span>
+        <button type="button" class="help-jump" data-help="help-opt-verify" title="Verification Options &amp; Anti-Tamper Release Pinning">?</button>
+      </h2>
+      <div class="grid-2">
+        <div>
+          <label>1. Load Detached File Receipt (.pqp.json) or Master Epoch (.epoch.pqp.json)</label>
+          <div class="dropzone" id="verifyReceiptDrop" style="padding:18px;">
+            <span id="verifyReceiptLabel">Drop <strong>.pqp.json</strong> receipt here or click to select</span>
+            <input type="file" id="verifyReceiptInput" accept=".json,.pqp" class="hidden" />
+          </div>
+          <label style="margin-top:10px;">
+            Optional Separate Master Epoch (.epoch.pqp.json, only needed for Ultra-Compact receipts)
+            <button type="button" class="help-jump" data-help="help-opt-packaging" title="When Separate Epoch Files Are Needed">?</button>
+          </label>
+          <input type="file" id="verifyEpochInput" accept=".json,.pqp" />
+        </div>
+        <div>
+          <label>2. Drop Original File to Verify (Untouched Artifact)</label>
+          <div class="dropzone" id="verifyArtifactDrop" style="padding:18px;">
+            <span id="verifyArtifactLabel">Drop original artifact file here (or paste SHA-256 below for confidential files)</span>
+            <input type="file" id="verifyArtifactInput" class="hidden" />
+          </div>
+          <label style="margin-top:10px;">
+            Or Verify Confidential File by Raw 64-Hex SHA-256 Digest
+            <button type="button" class="help-jump" data-help="help-opt-verify" title="Zero-Exposure Verification for Trade Secrets, Legal &amp; Medical Files">?</button>
+          </label>
+          <input type="text" id="verifyManualHash" class="mono" placeholder="Optional 64-character hex SHA-256..." />
+          <label style="margin-top:8px;">
+            Expected Signer Public-Key Fingerprint (SHA-256 Pin)
+            <button type="button" class="help-jump" data-help="help-antitamper" title="How Public-Key Pinning Blocks Key Substitution &amp; Verifies App Updates">?</button>
+          </label>
+          <input type="text" id="verifyExpectedPubFp" class="mono" placeholder="Optional 64-hex signer public key SHA-256 pin..." />
+          <div class="btn-row" style="margin-top:6px;">
+            <button type="button" class="action secondary" id="btnPinOfficialRelease" style="padding:5px 10px;font-size:0.78rem;">
+              Pin Embedded Publisher Release Key
+            </button>
+            <button type="button" class="action secondary" id="btnClearPin" style="padding:5px 10px;font-size:0.78rem;">
+              Clear Pin
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="action" id="btnRunVerify">Run Cryptographic Verification</button>
+      </div>
+      <div id="verifyStatus" class="status-box">Load a .pqp.json receipt (and target file for leaf proofs) to verify.</div>
+    </div>
+  </section>
+
+  <!-- TAB 3: KEYRING -->
+  <section id="tabKeys" class="hidden">
+    <div class="card">
+      <h2>
+        <span>Post-Quantum Key Generation &amp; Encrypted Portable Keyfile (.pqpkey.json)</span>
+        <button type="button" class="help-jump" data-help="help-opt-profiles" title="Choosing Between 128f, 128s, 256s &amp; Hybrid ML-DSA-65">?</button>
+      </h2>
+      <div class="grid-2">
+        <div>
+          <label>
+            FIPS 205 SLH-DSA Parameter Profile
+            <button type="button" class="help-jump" data-help="help-opt-profiles" title="Detailed Parameter Set Reference">?</button>
+          </label>
+          <select id="keyParamSelect">
+            <option value="SLH-DSA-SHA2-128f" selected>SLH-DSA-SHA2-128f (Fast Interactive: 32 B PubKey, 17,088 B Sig)</option>
+            <option value="SLH-DSA-SHA2-128s">SLH-DSA-SHA2-128s (Compact Archival: 32 B PubKey, 7,856 B Sig)</option>
+            <option value="SLH-DSA-SHA2-256s">SLH-DSA-SHA2-256s (NIST Cat-5 Max Security: 64 B PubKey, 29,792 B Sig)</option>
+          </select>
+          <label style="margin-top:10px;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);">
+            <input type="checkbox" id="chkHybridMldsa" checked />
+            <span>Include Fast Tier-1 FIPS 204 ML-DSA-65 Co-Signature Key (Dual-Assumption Resilience)</span>
+            <button type="button" class="help-jump" data-help="help-opt-profiles" title="Why Co-Sign with Both Hash-Based SLH-DSA and Lattice-Based ML-DSA-65?">?</button>
+          </label>
+          <label style="margin-top:10px;">
+            Keyfile Encryption Passphrase (AES-256-GCM + PBKDF2-SHA256, 250k rounds)
+            <button type="button" class="help-jump" data-help="help-opt-keyfiles" title="How Your Private Key Is Encrypted at Rest">?</button>
+          </label>
+          <input type="password" id="keyPassphrase" placeholder="Enter strong passphrase (>= 8 chars) before exporting keyfile..." />
+          <div class="btn-row">
+            <button class="action" id="btnGenerateKey">Generate New PQC Identity</button>
+            <button class="action secondary" id="btnExportEncryptedKey" disabled>Export Encrypted Keyfile (.pqpkey.json)</button>
+            <button class="action secondary" id="btnExportPublicBundle" disabled>Export Public Verification Key (.pub.json)</button>
+          </div>
+        </div>
+        <div>
+          <label>Import Existing Encrypted Keyfile (.pqpkey.json)</label>
+          <input type="file" id="importKeyFileInput" accept=".json,.pqpkey" />
+          <label style="margin-top:8px;">Passphrase to Unlock Imported Keyfile</label>
+          <input type="password" id="importKeyPass" placeholder="Passphrase for .pqpkey.json..." />
+          <div class="btn-row">
+            <button class="action secondary" id="btnUnlockImportedKey">Unlock &amp; Activate Keyfile</button>
+          </div>
+          <label style="margin-top:12px;">Active Public Key Fingerprint (SHA-256 of Raw FIPS 205 Public Key)</label>
+          <textarea id="pubKeyDisplay" rows="4" readonly placeholder="No active key..."></textarea>
+        </div>
+      </div>
+      <div id="keyStatus" class="status-box">Keys remain inside local volatile RAM until you export an encrypted .pqpkey.json file with your passphrase.</div>
+    </div>
+  </section>
+
+  <!-- TAB 4: EXHAUSTIVE HELP & REFERENCE MANUAL -->
+  <section id="tabHelp" class="hidden">
+    <div class="help-toolbar">
+      <div style="flex:1;min-width:240px;">
+        <input type="text" id="helpSearchInput" placeholder="Search manual (e.g., tamper, Stage-0, DNSSEC, C2PA, 128s, QR, compact, passphrase)..." />
+      </div>
+      <button type="button" class="action secondary" id="btnClearHelpSearch">Show All Sections</button>
+      <button type="button" class="action" id="btnPrintManual">Print / Save Manual as PDF</button>
+      <button type="button" class="action secondary" id="btnDownloadManualMd">Export Manual (.md)</button>
+    </div>
+
+    <nav class="help-toc">
+      <a class="toc-pill" data-jump="help-overview">1. What This Is &amp; Core Architecture</a>
+      <a class="toc-pill" data-jump="help-compare">2. Benefits vs. Current Alternatives</a>
+      <a class="toc-pill" data-jump="help-howto">3. Step-by-Step User Guides</a>
+      <a class="toc-pill" data-jump="help-opt-profiles">4A. Algorithm &amp; Hybrid Profiles</a>
+      <a class="toc-pill" data-jump="help-opt-packaging">4B. Packaging, Chaining &amp; Verification</a>
+      <a class="toc-pill" data-jump="help-opt-keyfiles">4C. File Schemas &amp; Desktop/CLI Interop</a>
+      <a class="toc-pill" data-jump="help-witness">5. External Time Witnessing &amp; Legal Evidence</a>
+      <a class="toc-pill" data-jump="help-antitamper">6. Anti-Tamper App Verification &amp; FAQ</a>
+    </nav>
+
+    <div id="manualContent">
+      <article class="help-section" id="help-overview">
+        <h3>1. What PQP Vault Is — and How It Solves the SLH-DSA Size &amp; Speed Bottleneck</h3>
+        <p>
+          <strong>PQP Vault v1.1.0 (Air-Gapped Specification <code>PQP-1.0</code>)</strong> is a completely self-contained, single-file post-quantum digital provenance, batch-integrity, and causal-ledger application. Every cryptographic primitive—<code>SHA-256</code>, <code>SHA-512</code>, Keccak <code>SHAKE-128</code>/<code>SHAKE-256</code>, <code>PBKDF2</code>, <code>AES-256-GCM</code>, <strong>NIST FIPS 205 <code>SLH-DSA-SHA2</code></strong>, <strong>NIST FIPS 204 <code>ML-DSA-65</code></strong>, and <strong>ISO/IEC 18004 QR Code SVG generation</strong>—is embedded directly inside this one HTML document with zero external scripts, servers, or network calls.
+        </p>
+        <h4>Five Mechanisms Solving Naive <code>SLH-DSA</code> Size &amp; Latency</h4>
+        <ol>
+          <li><strong>RFC 6962 Binary Merkle-Tree Amortization (<code>O(1/N)</code> Size Compression):</strong> Files are hashed locally into domain-separated leaves (<code>0x00 || SHA256(file)</code>), paired upward via <code>0x01 || Left || Right</code> without odd-leaf duplication, and signed once at the 32-byte Merkle root. Across 1,024 files, each file's Merkle path is <strong>320 bytes</strong> and a 7,856-byte <code>128s</code> signature amortizes to <strong>~7.7 bytes per file</strong> (&gt;99% reduction).</li>
+          <li><strong>Adaptive Background Worker + Dual-Tier Hybrid Co-Signing:</strong> Heavy hypertree hashing executes inside an inline classic <code>Blob</code> Web Worker (automatically falling back to non-blocking async execution if a browser restricts <code>blob:</code> workers on <code>file://</code>), optionally paired with fast FIPS 204 <code>ML-DSA-65</code> lattice co-signing.</li>
+          <li><strong>Detached Content-Addressed Sidecars (<code>.pqp.json</code>):</strong> Original files remain untouched bit-for-bit on disk so legacy viewers neither break on oversized headers nor strip metadata on re-save.</li>
+          <li><strong>Compact Paper QR Witness (&lt;180 Bytes):</strong> Binds <code>SLH-DSA</code>'s public-key fingerprint and <code>chain_hash = SHA256(manifest || slh_dsa_sig)</code> into a fast-scanning ISO 18004 Level-M QR code rendered offline as crisp vector SVG.</li>
+          <li><strong>SCITT-Style Structural Pre-Filtering:</strong> Verifies schema byte lengths, <code>chain_hash</code> integrity, and microsecond <code>SHA-256</code> Merkle paths prior to hypertree verification.</li>
+        </ol>
+      </article>
+
+      <article class="help-section" id="help-compare">
+        <h3>2. Benefits Over Current Comparable Options</h3>
+        <table>
+          <thead>
+            <tr><th>Comparable Option</th><th>How That Option Works</th><th>Practical Limitations</th><th>How PQP Vault (<code>PQP-1.0</code>) Compares</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Legacy RFC 3161 Time-Stamp Authorities (TSAs)</strong></td>
+              <td>Sends file hashes over HTTP to a third-party TSA returning an ASN.1 token.</td>
+              <td>Public TSA roots still rely on classical RSA/ECDSA certificates; requires internet access and per-stamp commercial contracts.</td>
+              <td>Generates NIST FIPS 205 <code>SLH-DSA</code> + FIPS 204 <code>ML-DSA-65</code> receipts completely offline at zero cost.</td>
+            </tr>
+            <tr>
+              <td><strong>C2PA Content Credentials</strong></td>
+              <td>Embeds signed manifests directly inside media, AI model, or document headers.</td>
+              <td>Omits hash-only <code>SLH-DSA</code>; embedded headers are routinely stripped when non-compliant editors or chat apps re-save files.</td>
+              <td>Detached <code>.pqp.json</code> sidecars work on any file format, leave original bytes untouched, and anchor finality in hash-only <code>SLH-DSA</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Sigstore / Rekor Public Transparency</strong></td>
+              <td>Logs OIDC-linked software signatures on an online public ledger.</td>
+              <td>Requires live network access and publishes signing metadata publicly unless self-hosting an enterprise stack.</td>
+              <td>Zero server setup, air-gapped by default, with optional zero-knowledge 64-hex <code>chain_hash</code> witnessing.</td>
+            </tr>
+            <tr>
+              <td><strong>Stateful Hash Signatures (<code>LMS</code> / <code>XMSS</code>)</strong></td>
+              <td>Compact hash-based signatures requiring strict monotonic state tracking.</td>
+              <td>Per IETF RFC 10033, restoring a disk backup or syncing a software keyfile risks catastrophic one-time leaf reuse outside hardware HSMs.</td>
+              <td>Uses <strong>stateless</strong> FIPS 205 <code>SLH-DSA</code>—safe across normal encrypted keyfile backups while Merkle batching keeps per-file paths ~320–640 B.</td>
+            </tr>
+            <tr>
+              <td><strong>OpenTimestamps / Blockchain Anchors</strong></td>
+              <td>Commits SHA-256 digests into public blockchain blocks.</td>
+              <td>10–120+ minute block confirmation delay; proves hash existence without authenticated post-quantum signer identity.</td>
+              <td>Seals authenticated post-quantum signer identity immediately offline, and its 64-hex <code>chain_hash</code> can still be anchored publicly.</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article class="help-section" id="help-howto">
+        <h3>3. Step-by-Step User Guides</h3>
+        <h4>Walkthrough A: Air-Gapped Double-Click Quick Start (60 Seconds)</h4>
+        <ol>
+          <li>Double-click <code>pqp_universal_app.html</code> on any computer (even with Wi-Fi and Ethernet turned off), and optionally click <strong>Verify Built-In Self-Test</strong> in the top bar to confirm NIST FIPS 204/205 cryptographic integrity.</li>
+          <li>Open <strong>Tab 3 (Post-Quantum Keyring)</strong>, enter a strong passphrase (&ge; 8 characters; 12+ recommended), click <strong>Generate New PQC Identity</strong>, and export both your encrypted <code>.pqpkey.json</code> and public <code>.pub.json</code> files.</li>
+          <li>Open <strong>Tab 1 (Stamp &amp; Batch Files)</strong>, drop 1 or more files into the dropzone, and click <strong>Seal Merkle Root with FIPS 205 SLH-DSA</strong>.</li>
+          <li>Download the <code>.epoch.pqp.json</code> master anchor and per-file <code>.pqp.json</code> receipts, and click <strong>Print Paper QR Witness Sheet</strong> for physical binder storage.</li>
+        </ol>
+      </article>
+
+      <article class="help-section" id="help-opt-profiles">
+        <h3>4A. Cryptographic Profiles &amp; Hybrid Co-Signing Reference</h3>
+        <table>
+          <thead>
+            <tr><th>Profile Option</th><th>NIST Category</th><th>Public Key</th><th>Signature</th><th>Recommended Use Case</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>SLH-DSA-SHA2-128f</code> <em>(Default)</em></td><td>Category 1</td><td><code>32 B</code></td><td><code>17,088 B</code></td><td>Fast interactive browser signing (~10–15&times; fewer hash evaluations than <code>128s</code>).</td></tr>
+            <tr><td><code>SLH-DSA-SHA2-128s</code></td><td>Category 1</td><td><code>32 B</code></td><td><code>7,856 B</code></td><td>Smallest FIPS 205 signature footprint; ideal for portable single-file distribution.</td></tr>
+            <tr><td><code>SLH-DSA-SHA2-256s</code></td><td>Category 5</td><td><code>64 B</code></td><td><code>29,792 B</code></td><td>Maximum 256-bit security margin (<code>SHA-256</code> + <code>SHA-512</code> internals) for deep cold archives &amp; software release signing.</td></tr>
+            <tr><td><strong>FIPS 204 <code>ML-DSA-65</code> Co-Signature</strong></td><td>Category 3</td><td><code>+1,952 B</code></td><td><code>+3,309 B</code></td><td>Dual-assumption defense-in-depth: binds a module-lattice signature alongside hash-based <code>SLH-DSA</code> over the identical canonical manifest.</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article class="help-section" id="help-opt-packaging">
+        <h3>4B. Packaging Modes, Causal Chaining &amp; Verification Options</h3>
+        <h4 id="help-opt-chain">Portable vs. Ultra-Compact &amp; Causal Chaining</h4>
+        <ul>
+          <li><strong>Portable Standalone:</strong> Embeds both the file's Merkle path and the signed <code>epoch_anchor</code> inside each <code>.pqp.json</code> receipt for self-contained verification anywhere.</li>
+          <li><strong>Ultra-Compact:</strong> Stores only the ~320–640 B Merkle path inside each <code>.pqp.json</code>, referencing the shared <code>.epoch.pqp.json</code> file.</li>
+          <li><strong>Predecessor Chain Hash:</strong> Links sequential epochs via <code>chain_hash = SHA256(manifest || slh_dsa_sig)</code> so deleting or reordering history breaks downstream verification.</li>
+        </ul>
+        <h4 id="help-opt-verify">Public-Key Fingerprint Pinning</h4>
+        <p>Pasting the expected 64-hex <code>pub_key_sha256</code> (or clicking <strong>Pin Embedded Publisher Release Key</strong>) in Tab 2 confirms that neither the artifact nor the signer public key inside the receipt was substituted.</p>
+      </article>
+
+      <article class="help-section" id="help-opt-keyfiles">
+        <h3>4C. File Schemas &amp; Desktop/CLI Installer Interoperability</h3>
+        <p>
+          Encrypted keyfiles (<code>.pqpkey.json</code>) use 250,000-round <code>PBKDF2-HMAC-SHA256</code> + authenticated <code>AES-256-GCM</code>. Every keyfile, <code>.pub.json</code>, <code>.epoch.pqp.json</code>, and <code>.pqp.json</code> receipt generated in this air-gapped single HTML file is byte-for-byte compatible with the native Windows (<code>.exe</code>), macOS (<code>.app</code>/<code>.dmg</code>/<code>.pkg</code>), and Linux (<code>.deb</code>/<code>.AppImage</code>) desktop and CLI suites.
+        </p>
+      </article>
+
+      <article class="help-section" id="help-witness">
+        <h3>5. External Wall-Clock Witnessing &amp; Legal Evidentiary Practice</h3>
+        <p>
+          To anchor an independent external wall-clock upper bound without exposing private filenames or data, publish only the 64-character hex <code>chain_hash</code> right after sealing (to a Git commit, DNSSEC <code>TXT</code> record, archived email to counsel, OpenTimestamps calendar, or dated physical Paper QR Witness binder).
+        </p>
+      </article>
+
+      <article class="help-section" id="help-antitamper">
+        <h3 id="help-faq">6. Anti-Tamper App Verification (Defeating the "Trojan Verifier" Trap) &amp; FAQ</h3>
+        <div class="callout">
+          <strong>Never Use an Unverified App to Verify Itself on First Download:</strong> A modified copy of any app could be programmed to lie when hashing itself. Authenticate your very first ("Genesis") copy of <code>pqp_universal_app.html</code> using your operating system's built-in SHA-256 command against the publisher's out-of-band DNSSEC <code>TXT</code> record or printed Paper QR Witness:
+          <ul>
+            <li><strong>Windows PowerShell:</strong> <code>Get-FileHash .\pqp_universal_app.html -Algorithm SHA256</code></li>
+            <li><strong>macOS Terminal:</strong> <code>shasum -a 256 ./pqp_universal_app.html</code></li>
+            <li><strong>Linux Terminal:</strong> <code>sha256sum ./pqp_universal_app.html</code></li>
+          </ul>
+          Once your Genesis copy is verified, keep it saved locally! You can then use Tab 2 of your trusted Genesis copy (clicking <strong>Pin Embedded Publisher Release Key</strong>) to cryptographically verify all future app updates and desktop installers offline before ever running them.
+        </div>
+        <div class="callout warn">
+          <strong>Browser Network Kill-Switch &amp; Passphrase Notice:</strong> This file enforces a strict <code>Content-Security-Policy</code> header (<code>default-src 'none'; connect-src 'none'; form-action 'none'</code>) blocking outbound network sockets at the browser engine level. Because PQP Vault has zero cloud servers, lost keyfile passphrases cannot be recovered.
+        </div>
+      </article>
+    </div>
+  </section>
+</div>
+
+<!-- PRINTABLE PAPER QR WITNESS SHEET (<180-BYTE QR COMMITMENT) -->
+<div id="printSheet">
+  <h2 style="margin:0 0 4mm 0;border-bottom:2px solid #000;padding-bottom:2mm;">
+    PQP-1.0 POST-QUANTUM PROVENANCE PAPER WITNESS CERTIFICATE
+  </h2>
+  <div style="display:flex;gap:10mm;align-items:flex-start;margin-top:4mm;">
+    <div style="border:2px solid #000;padding:4mm;text-align:center;min-width:56mm;">
+      <div id="printQrBox"></div>
+      <div style="font-size:8.5pt;margin-top:2mm;font-weight:bold;">ISO 18004 Root Witness (&lt;180 B)</div>
+    </div>
+    <div style="flex:1;font-size:9.5pt;line-height:1.4;">
+      <div><b>Protocol / Algorithm:</b> <span id="prAlg"></span></div>
+      <div><b>Epoch Index / Timestamp:</b> #<span id="prEpoch"></span> @ <span id="prTime"></span></div>
+      <div><b>Batched File Count:</b> <span id="prCount"></span> artifact(s)</div>
+      <div><b>Note:</b> <span id="prNote"></span></div>
+      <div style="margin-top:2mm;"><b>SLH-DSA Public Key SHA-256 (32 B):</b><br><span id="prPubFp" style="word-break:break-all;"></span></div>
+      <div style="margin-top:2mm;"><b>SLH-DSA Raw Public Key Hex:</b><br><span id="prPubHex" style="word-break:break-all;"></span></div>
+      <div style="margin-top:2mm;"><b>RFC 6962 Binary Merkle Root (SHA-256):</b><br><span id="prMerkle" style="word-break:break-all;"></span></div>
+      <div style="margin-top:2mm;"><b>Predecessor Chain Hash:</b><br><span id="prPrev" style="word-break:break-all;"></span></div>
+      <div style="margin-top:2mm;"><b>Sealed Epoch Chain Hash (SHA-256[Manifest || SLH-DSA Sig]):</b><br><span id="prChain" style="word-break:break-all;font-weight:bold;"></span></div>
+    </div>
+  </div>
+  <div style="margin-top:5mm;border-top:1px solid #000;padding-top:3mm;font-size:8.5pt;">
+    <b>Batched Artifact Inventory (First 25 Entries):</b>
+    <div id="prFiles" style="margin-top:2mm;white-space:pre-wrap;word-break:break-all;"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// Embedded Publisher Master Release Public-Key SHA-256 Pin (Injected deterministically by build_airgapped_html.py)
+const OFFICIAL_RELEASE_PUBKEY_FP = "c9da96dc5f768435a82a6c5e7bb48866f800109598e936c410448187dbfcbd29";
+
+// ============================================================================
+// PQP VAULT v1.1.0 — INLINE POST-QUANTUM CRYPTOGRAPHIC FACTORY (ZERO IMPORTS)
+// Implements: SHA-256 (with midstate), SHA-512, HMAC, SHAKE-128/256,
+//             NIST FIPS 205 SLH-DSA-SHA2 (128f, 128s, 256s), & FIPS 204 ML-DSA-65
+// ============================================================================
+function pqpCryptoCoreFactory() {
+  const RNG = (n) => {
+    const out = new Uint8Array(n);
+    self.crypto.getRandomValues(out);
+    return out;
+  };
+
+  function concatU8(...arrs) {
+    let total = 0;
+    for (let i = 0; i < arrs.length; i++) total += arrs[i].length;
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (let i = 0; i < arrs.length; i++) {
+      out.set(arrs[i], off);
+      off += arrs[i].length;
+    }
+    return out;
+  }
+
+  // 1. SHA-256 + BLOCK-ALIGNED MIDSTATE ENGINE
+  const SHA256_H0 = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+  ]);
+
+  const SHA256_K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ]);
+
+  const _W256 = new Uint32Array(64);
+  const _BLK64 = new Uint8Array(64);
+
+  function sha256Compress(H, blk, off) {
+    for (let i = 0; i < 16; i++) {
+      const p = off + (i << 2);
+      _W256[i] = ((blk[p] << 24) | (blk[p + 1] << 16) | (blk[p + 2] << 8) | blk[p + 3]) >>> 0;
+    }
+    for (let i = 16; i < 64; i++) {
+      const w15 = _W256[i - 15], w2 = _W256[i - 2];
+      const s0 = (((w15 >>> 7) | (w15 << 25)) ^ ((w15 >>> 18) | (w15 << 14)) ^ (w15 >>> 3)) >>> 0;
+      const s1 = (((w2 >>> 17) | (w2 << 15)) ^ ((w2 >>> 19) | (w2 << 13)) ^ (w2 >>> 10)) >>> 0;
+      _W256[i] = (_W256[i - 16] + s0 + _W256[i - 7] + s1) >>> 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) >>> 0;
+      const ch = ((e & f) ^ ((~e) & g)) >>> 0;
+      const t1 = (h + S1 + ch + SHA256_K[i] + _W256[i]) >>> 0;
+      const S0 = (((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) >>> 0;
+      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0;
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+
+  function sha256FinalizeFromState(initH, prefixBytes, tailBytes, outLen) {
+    const H = new Uint32Array(initH);
+    const remLen = tailBytes.length;
+    const fullBlocks = (remLen >>> 6) << 6;
+    for (let off = 0; off < fullBlocks; off += 64) {
+      sha256Compress(H, tailBytes, off);
+    }
+    const left = remLen - fullBlocks;
+    _BLK64.fill(0);
+    if (left > 0) _BLK64.set(tailBytes.subarray(fullBlocks), 0);
+    _BLK64[left] = 0x80;
+    if (left >= 56) {
+      sha256Compress(H, _BLK64, 0);
+      _BLK64.fill(0);
+    }
+    const totalBits = BigInt(prefixBytes + remLen) * 8n;
+    for (let i = 0; i < 8; i++) {
+      _BLK64[63 - i] = Number((totalBits >> BigInt(i * 8)) & 0xffn);
+    }
+    sha256Compress(H, _BLK64, 0);
+
+    const out = new Uint8Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      out[i] = (H[i >>> 2] >>> ((3 - (i & 3)) << 3)) & 0xff;
+    }
+    return out;
+  }
+
+  function sha256(msgBytes) {
+    return sha256FinalizeFromState(SHA256_H0, 0, msgBytes, 32);
+  }
+
+  function makeSha256Midstate64(pkSeed) {
+    const H = new Uint32Array(SHA256_H0);
+    const blk = new Uint8Array(64);
+    blk.set(pkSeed, 0);
+    sha256Compress(H, blk, 0);
+    return H;
+  }
+
+  function sha256MidTwo(midH, adrs22, msg, outLen) {
+    const totalTail = 22 + msg.length;
+    if (totalTail <= 55) {
+      const H = new Uint32Array(midH);
+      _BLK64.fill(0);
+      _BLK64.set(adrs22, 0);
+      _BLK64.set(msg, 22);
+      _BLK64[totalTail] = 0x80;
+      const bitLen = (64 + totalTail) * 8;
+      _BLK64[60] = (bitLen >>> 24) & 0xff;
+      _BLK64[61] = (bitLen >>> 16) & 0xff;
+      _BLK64[62] = (bitLen >>> 8) & 0xff;
+      _BLK64[63] = bitLen & 0xff;
+      sha256Compress(H, _BLK64, 0);
+      const out = new Uint8Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        out[i] = (H[i >>> 2] >>> ((3 - (i & 3)) << 3)) & 0xff;
+      }
+      return out;
+    }
+    return sha256FinalizeFromState(midH, 64, concatU8(adrs22, msg), outLen);
+  }
+
+  function hmacSha256(keyBytes, msgBytes) {
+    const k = keyBytes.length > 64 ? sha256(keyBytes) : keyBytes;
+    const ipad = new Uint8Array(64), opad = new Uint8Array(64);
+    ipad.fill(0x36); opad.fill(0x5c);
+    for (let i = 0; i < k.length; i++) {
+      ipad[i] ^= k[i];
+      opad[i] ^= k[i];
+    }
+    return sha256(concatU8(opad, sha256(concatU8(ipad, msgBytes))));
+  }
+
+  // 2. SHA-512 + 128-BYTE MIDSTATE ENGINE
+  const MASK64 = 0xffffffffffffffffn;
+  const SHA512_H0 = [
+    0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
+    0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n
+  ];
+  const SHA512_K = [
+    0x428a2f98d728ae22n, 0x7137449123ef65cdn, 0xb5c0fbcfec4d3b2fn, 0xe9b5dba58189dbbcn,
+    0x3956c25bf348b538n, 0x59f111f1b605d019n, 0x923f82a4af194f9bn, 0xab1c5ed5da6d8118n,
+    0xd807aa98a3030242n, 0x12835b0145706fben, 0x243185be4ee4b28cn, 0x550c7dc3d5ffb4e2n,
+    0x72be5d74f27b896fn, 0x80deb1fe3b1696b1n, 0x9bdc06a725c71235n, 0xc19bf174cf692694n,
+    0xe49b69c19ef14ad2n, 0xefbe4786384f25e3n, 0x0fc19dc68b8cd5b5n, 0x240ca1cc77ac9c65n,
+    0x2de92c6f592b0275n, 0x4a7484aa6ea6e483n, 0x5cb0a9dcbd41fbd4n, 0x76f988da831153b5n,
+    0x983e5152ee66dfabn, 0xa831c66d2db43210n, 0xb00327c898fb213fn, 0xbf597fc7beef0ee4n,
+    0xc6e00bf33da88fc2n, 0xd5a79147930aa725n, 0x06ca6351e003826fn, 0x142929670a0e6e70n,
+    0x27b70a8546d22ffcn, 0x2e1b21385c26c926n, 0x4d2c6dfc5ac42aedn, 0x53380d139d95b3dfn,
+    0x650a73548baf63den, 0x766a0abb3c77b2a8n, 0x81c2c92e47edaee6n, 0x92722c851482353bn,
+    0xa2bfe8a14cf10364n, 0xa81a664bbc423001n, 0xc24b8b70d0f89791n, 0xc76c51a30654be30n,
+    0xd192e819d6ef5218n, 0xd69906245565a910n, 0xf40e35855771202an, 0x106aa07032bbd1b8n,
+    0x19a4c116b8d2d0c8n, 0x1e376c085141ab53n, 0x2748774cdf8eeb99n, 0x34b0bcb5e19b48a8n,
+    0x391c0cb3c5c95a63n, 0x4ed8aa4ae3418acbn, 0x5b9cca4f7763e373n, 0x682e6ff3d6b2b8a3n,
+    0x748f82ee5defb2fcn, 0x78a5636f43172f60n, 0x84c87814a1f0ab72n, 0x8cc702081a6439ecn,
+    0x90befffa23631e28n, 0xa4506cebde82bde9n, 0xbef9a3f7b2c67915n, 0xc67178f2e372532bn,
+    0xca273eceea26619cn, 0xd186b8c721c0c207n, 0xeada7dd6cde0eb1en, 0xf57d4f7fee6ed178n,
+    0x06f067aa72176fban, 0x0a637dc5a2c898a6n, 0x113f9804bef90daen, 0x1b710b35131c471bn,
+    0x28db77f523047d84n, 0x32caab7b40c72493n, 0x3c9ebe0a15c9bebcn, 0x431d67c49c100d4cn,
+    0x4cc5d4becb3e42b6n, 0x597f299cfc657e2an, 0x5fcb6fab3ad6faecn, 0x6c44198c4a475817n
+  ];
+
+  const _W512 = new Array(80).fill(0n);
+  const _BLK128 = new Uint8Array(128);
+  const rotr64 = (x, n) => ((x >> n) | (x << (64n - n))) & MASK64;
+
+  function sha512Compress(H, blk, off) {
+    for (let i = 0; i < 16; i++) {
+      let v = 0n;
+      const p = off + (i << 3);
+      for (let k = 0; k < 8; k++) v = (v << 8n) | BigInt(blk[p + k]);
+      _W512[i] = v;
+    }
+    for (let i = 16; i < 80; i++) {
+      const w15 = _W512[i - 15], w2 = _W512[i - 2];
+      const s0 = rotr64(w15, 1n) ^ rotr64(w15, 8n) ^ (w15 >> 7n);
+      const s1 = rotr64(w2, 19n) ^ rotr64(w2, 61n) ^ (w2 >> 6n);
+      _W512[i] = (_W512[i - 16] + s0 + _W512[i - 7] + s1) & MASK64;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 80; i++) {
+      const S1 = rotr64(e, 14n) ^ rotr64(e, 18n) ^ rotr64(e, 41n);
+      const ch = (e & f) ^ ((e ^ MASK64) & g);
+      const t1 = (h + S1 + ch + SHA512_K[i] + _W512[i]) & MASK64;
+      const S0 = rotr64(a, 28n) ^ rotr64(a, 34n) ^ rotr64(a, 39n);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) & MASK64;
+      h = g; g = f; f = e; e = (d + t1) & MASK64;
+      d = c; c = b; b = a; a = (t1 + t2) & MASK64;
+    }
+    H[0] = (H[0] + a) & MASK64; H[1] = (H[1] + b) & MASK64; H[2] = (H[2] + c) & MASK64; H[3] = (H[3] + d) & MASK64;
+    H[4] = (H[4] + e) & MASK64; H[5] = (H[5] + f) & MASK64; H[6] = (H[6] + g) & MASK64; H[7] = (H[7] + h) & MASK64;
+  }
+
+  function sha512FinalizeFromState(initH, prefixBytes, tailBytes, outLen) {
+    const H = initH.slice();
+    const remLen = tailBytes.length;
+    const fullBlocks = Math.floor(remLen / 128) * 128;
+    for (let off = 0; off < fullBlocks; off += 128) {
+      sha512Compress(H, tailBytes, off);
+    }
+    const left = remLen - fullBlocks;
+    _BLK128.fill(0);
+    if (left > 0) _BLK128.set(tailBytes.subarray(fullBlocks), 0);
+    _BLK128[left] = 0x80;
+    if (left >= 112) {
+      sha512Compress(H, _BLK128, 0);
+      _BLK128.fill(0);
+    }
+    const totalBits = BigInt(prefixBytes + remLen) * 8n;
+    for (let i = 0; i < 16; i++) {
+      _BLK128[127 - i] = Number((totalBits >> BigInt(i * 8)) & 0xffn);
+    }
+    sha512Compress(H, _BLK128, 0);
+
+    const out = new Uint8Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const word = H[i >>> 3];
+      const shift = BigInt((7 - (i & 7)) * 8);
+      out[i] = Number((word >> shift) & 0xffn);
+    }
+    return out;
+  }
+
+  function sha512(msgBytes) {
+    return sha512FinalizeFromState(SHA512_H0, 0, msgBytes, 64);
+  }
+
+  function makeSha512Midstate128(pkSeed) {
+    const H = SHA512_H0.slice();
+    const blk = new Uint8Array(128);
+    blk.set(pkSeed, 0);
+    sha512Compress(H, blk, 0);
+    return H;
+  }
+
+  function sha512MidTwo(midH, adrs22, msg, outLen) {
+    return sha512FinalizeFromState(midH, 128, concatU8(adrs22, msg), outLen);
+  }
+
+  function hmacSha512(keyBytes, msgBytes) {
+    const k = keyBytes.length > 128 ? sha512(keyBytes) : keyBytes;
+    const ipad = new Uint8Array(128), opad = new Uint8Array(128);
+    ipad.fill(0x36); opad.fill(0x5c);
+    for (let i = 0; i < k.length; i++) {
+      ipad[i] ^= k[i];
+      opad[i] ^= k[i];
+    }
+    return sha512(concatU8(opad, sha512(concatU8(ipad, msgBytes))));
+  }
+
+  function mgf1(seedBytes, outLen, hashFn) {
+    const chunks = [];
+    let total = 0, counter = 0;
+    const ctrBuf = new Uint8Array(4);
+    while (total < outLen) {
+      ctrBuf[0] = (counter >>> 24) & 0xff;
+      ctrBuf[1] = (counter >>> 16) & 0xff;
+      ctrBuf[2] = (counter >>> 8) & 0xff;
+      ctrBuf[3] = counter & 0xff;
+      const d = hashFn(concatU8(seedBytes, ctrBuf));
+      chunks.push(d);
+      total += d.length;
+      counter++;
+    }
+    return concatU8(...chunks).subarray(0, outLen);
+  }
+
+  // 3. KECCAK-f[1600] SHAKE-128 & SHAKE-256 XOF
+  const KECCAK_RC = [
+    0x0000000000000001n, 0x0000000000008082n, 0x800000000000808an, 0x8000000080008000n,
+    0x000000000000808bn, 0x0000000080000001n, 0x8000000080008081n, 0x8000000000008009n,
+    0x000000000000008an, 0x0000000000000088n, 0x0000000080008009n, 0x000000008000000an,
+    0x000000008000808bn, 0x800000000000008bn, 0x8000000000008089n, 0x8000000000008003n,
+    0x8000000000008002n, 0x8000000000000080n, 0x000000000000800an, 0x800000008000000an,
+    0x8000000080008081n, 0x8000000000008080n, 0x0000000080000001n, 0x8000000080008008n
+  ];
+  const KECCAK_PI = [
+    10, 7, 11, 17, 18, 3, 5, 16, 8, 21, 24, 4,
+    15, 23, 19, 13, 12, 2, 20, 14, 22, 9, 6, 1
+  ];
+  const KECCAK_ROTC = [
+    1n, 3n, 6n, 10n, 15n, 21n, 28n, 36n, 45n, 55n, 2n, 14n,
+    27n, 41n, 56n, 8n, 25n, 43n, 62n, 18n, 39n, 61n, 20n, 44n
+  ];
+  const rotl64 = (x, n) => ((x << n) | (x >> (64n - n))) & MASK64;
+
+  function keccakF1600(st) {
+    const bc = [0n, 0n, 0n, 0n, 0n];
+    for (let rnd = 0; rnd < 24; rnd++) {
+      for (let i = 0; i < 5; i++) bc[i] = st[i] ^ st[i + 5] ^ st[i + 10] ^ st[i + 15] ^ st[i + 20];
+      for (let i = 0; i < 5; i++) {
+        const t = bc[(i + 4) % 5] ^ rotl64(bc[(i + 1) % 5], 1n);
+        for (let j = 0; j < 25; j += 5) st[j + i] ^= t;
+      }
+      let t = st[1];
+      for (let i = 0; i < 24; i++) {
+        const j = KECCAK_PI[i];
+        const tmp = st[j];
+        st[j] = rotl64(t, KECCAK_ROTC[i]);
+        t = tmp;
+      }
+      for (let j = 0; j < 25; j += 5) {
+        for (let i = 0; i < 5; i++) bc[i] = st[j + i];
+        for (let i = 0; i < 5; i++) st[j + i] ^= (bc[(i + 1) % 5] ^ MASK64) & bc[(i + 2) % 5];
+      }
+      st[0] ^= KECCAK_RC[rnd];
+    }
+  }
+
+  function bytesToLanes(buf, st) {
+    for (let i = 0; i < 25; i++) {
+      let v = 0n;
+      const p = i << 3;
+      for (let k = 7; k >= 0; k--) v = (v << 8n) | BigInt(buf[p + k]);
+      st[i] = v;
+    }
+  }
+
+  function lanesToBytes(st, buf) {
+    for (let i = 0; i < 25; i++) {
+      let v = st[i];
+      const p = i << 3;
+      for (let k = 0; k < 8; k++) { buf[p + k] = Number(v & 0xffn); v >>= 8n; }
+    }
+  }
+
+  function shakeXof(rateBytes, msgBytes, outLen) {
+    const buf = new Uint8Array(200);
+    const st = new Array(25).fill(0n);
+    let pos = 0;
+    for (let i = 0; i < msgBytes.length; i++) {
+      buf[pos++] ^= msgBytes[i];
+      if (pos === rateBytes) {
+        bytesToLanes(buf, st); keccakF1600(st); lanesToBytes(st, buf);
+        pos = 0;
+      }
+    }
+    buf[pos] ^= 0x1f;
+    buf[rateBytes - 1] ^= 0x80;
+    bytesToLanes(buf, st); keccakF1600(st); lanesToBytes(st, buf);
+
+    const out = new Uint8Array(outLen);
+    let written = 0;
+    while (written < outLen) {
+      const take = Math.min(rateBytes, outLen - written);
+      out.set(buf.subarray(0, take), written);
+      written += take;
+      if (written < outLen) { keccakF1600(st); lanesToBytes(st, buf); }
+    }
+    return out;
+  }
+
+  const shake128 = (msg, outLen) => shakeXof(168, msg, outLen);
+  const shake256 = (msg, outLen) => shakeXof(136, msg, outLen);
+
+  // 4. NIST FIPS 205 SLH-DSA-SHA2 (128f, 128s, 256s)
+  const SLH_PARAMS = {
+    "SLH-DSA-SHA2-128s": { n: 16, h: 63, d: 7,  hp: 9, a: 12, k: 14, len1: 32, len2: 3, m: 30, sigBytes: 7856 },
+    "SLH-DSA-SHA2-128f": { n: 16, h: 66, d: 22, hp: 3, a: 6,  k: 33, len1: 32, len2: 3, m: 34, sigBytes: 17088 },
+    "SLH-DSA-SHA2-256s": { n: 32, h: 64, d: 8,  hp: 8, a: 14, k: 22, len1: 64, len2: 3, m: 47, sigBytes: 29792 }
+  };
+
+  function packAdrsC(layer, treeBig, adrsType, w5, w6, w7) {
+    const out = new Uint8Array(22);
+    out[0] = layer & 0xff;
+    let t = BigInt(treeBig);
+    for (let i = 8; i >= 1; i--) { out[i] = Number(t & 0xffn); t >>= 8n; }
+    out[9] = adrsType & 0xff;
+    out[10] = (w5 >>> 24) & 0xff; out[11] = (w5 >>> 16) & 0xff; out[12] = (w5 >>> 8) & 0xff; out[13] = w5 & 0xff;
+    out[14] = (w6 >>> 24) & 0xff; out[15] = (w6 >>> 16) & 0xff; out[16] = (w6 >>> 8) & 0xff; out[17] = w6 & 0xff;
+    out[18] = (w7 >>> 24) & 0xff; out[19] = (w7 >>> 16) & 0xff; out[20] = (w7 >>> 8) & 0xff; out[21] = w7 & 0xff;
+    return out;
+  }
+
+  function base2b(data, b, outLen) {
+    let inIdx = 0, bits = 0, total = 0;
+    const mask = (1 << b) - 1;
+    const out = new Int32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      while (bits < b) { total = (total << 8) | data[inIdx++]; bits += 8; }
+      bits -= b;
+      out[i] = (total >>> bits) & mask;
+    }
+    return out;
+  }
+
+  function makeSlhHashers(cfg, pkSeed) {
+    const n = cfg.n;
+    const mid256 = makeSha256Midstate64(pkSeed);
+    const prfF = (adrs22, msg) => sha256MidTwo(mid256, adrs22, msg, n);
+    if (n === 16) {
+      const hTl = (adrs22, msg) => sha256MidTwo(mid256, adrs22, msg, 16);
+      const prfMsg = (skPrf, optRand, mPrime) => hmacSha256(skPrf, concatU8(optRand, mPrime)).subarray(0, 16);
+      const hMsg = (rVal, pkRoot, mPrime) => mgf1(concatU8(rVal, pkSeed, sha256(concatU8(rVal, pkSeed, pkRoot, mPrime))), cfg.m, sha256);
+      return { prfF, hTl, prfMsg, hMsg };
+    } else {
+      const mid512 = makeSha512Midstate128(pkSeed);
+      const hTl = (adrs22, msg) => sha512MidTwo(mid512, adrs22, msg, n);
+      const prfMsg = (skPrf, optRand, mPrime) => hmacSha512(skPrf, concatU8(optRand, mPrime)).subarray(0, n);
+      const hMsg = (rVal, pkRoot, mPrime) => mgf1(concatU8(rVal, pkSeed, sha512(concatU8(rVal, pkSeed, pkRoot, mPrime))), cfg.m, sha512);
+      return { prfF, hTl, prfMsg, hMsg };
+    }
+  }
+
+  function wotsDigits(cfg, msgN) {
+    const wotsLen = cfg.len1 + cfg.len2;
+    const digits = new Int32Array(wotsLen);
+    const m1 = base2b(msgN, 4, cfg.len1);
+    digits.set(m1, 0);
+    let csum = 0;
+    for (let i = 0; i < cfg.len1; i++) csum += (15 - m1[i]);
+    csum <<= 4;
+    digits.set(base2b(new Uint8Array([(csum >>> 8) & 0xff, csum & 0xff]), 4, cfg.len2), cfg.len1);
+    return digits;
+  }
+
+  function wotsPkGen(cfg, skSeed, layer, treeBig, kp, prfF, hTl) {
+    const wotsLen = cfg.len1 + cfg.len2, n = cfg.n;
+    const tmp = new Uint8Array(wotsLen * n);
+    for (let i = 0; i < wotsLen; i++) {
+      let x = prfF(packAdrsC(layer, treeBig, 5, kp, i, 0), skSeed);
+      for (let j = 0; j < 15; j++) x = prfF(packAdrsC(layer, treeBig, 0, kp, i, j), x);
+      tmp.set(x, i * n);
+    }
+    return hTl(packAdrsC(layer, treeBig, 1, kp, 0, 0), tmp);
+  }
+
+  function wotsSign(cfg, msgN, skSeed, layer, treeBig, kp, prfF) {
+    const digits = wotsDigits(cfg, msgN), wotsLen = digits.length, n = cfg.n;
+    const out = new Uint8Array(wotsLen * n);
+    for (let i = 0; i < wotsLen; i++) {
+      let x = prfF(packAdrsC(layer, treeBig, 5, kp, i, 0), skSeed);
+      for (let j = 0; j < digits[i]; j++) x = prfF(packAdrsC(layer, treeBig, 0, kp, i, j), x);
+      out.set(x, i * n);
+    }
+    return out;
+  }
+
+  function wotsPkFromSig(cfg, sigPart, msgN, layer, treeBig, kp, prfF, hTl) {
+    const digits = wotsDigits(cfg, msgN), wotsLen = digits.length, n = cfg.n;
+    const tmp = new Uint8Array(wotsLen * n);
+    for (let i = 0; i < wotsLen; i++) {
+      let x = sigPart.subarray(i * n, (i + 1) * n);
+      for (let j = digits[i]; j < 15; j++) x = prfF(packAdrsC(layer, treeBig, 0, kp, i, j), x);
+      tmp.set(x, i * n);
+    }
+    return hTl(packAdrsC(layer, treeBig, 1, kp, 0, 0), tmp);
+  }
+
+  function xmssBuildFull(cfg, skSeed, layer, treeBig, prfF, hTl) {
+    const numLeaves = 1 << cfg.hp;
+    let curr = new Array(numLeaves);
+    for (let kp = 0; kp < numLeaves; kp++) curr[kp] = wotsPkGen(cfg, skSeed, layer, treeBig, kp, prfF, hTl);
+    const levels = [curr];
+    for (let z = 1; z <= cfg.hp; z++) {
+      const half = curr.length >>> 1;
+      const nxt = new Array(half);
+      for (let idx = 0; idx < half; idx++) {
+        nxt[idx] = hTl(packAdrsC(layer, treeBig, 2, 0, z, idx), concatU8(curr[2 * idx], curr[2 * idx + 1]));
+      }
+      levels.push(nxt);
+      curr = nxt;
+    }
+    return levels;
+  }
+
+  function slhKeygen(paramSet, deterministicSeed) {
+    const cfg = SLH_PARAMS[paramSet];
+    if (!cfg) throw new Error("Unsupported SLH-DSA set: " + paramSet);
+    const n = cfg.n, seed = deterministicSeed || RNG(3 * n);
+    const skSeed = seed.subarray(0, n), skPrf = seed.subarray(n, 2 * n), pkSeed = seed.subarray(2 * n, 3 * n);
+    const { prfF, hTl } = makeSlhHashers(cfg, pkSeed);
+    const levels = xmssBuildFull(cfg, skSeed, cfg.d - 1, 0n, prfF, hTl);
+    const pkRoot = levels[levels.length - 1][0];
+    return { publicKey: concatU8(pkSeed, pkRoot), secretKey: concatU8(skSeed, skPrf, pkSeed, pkRoot) };
+  }
+
+  function bytesToBigIntBE(slice) {
+    let v = 0n;
+    for (let i = 0; i < slice.length; i++) v = (v << 8n) | BigInt(slice[i]);
+    return v;
+  }
+
+  function slhSign(paramSet, msgBytes, sk, ctxBytes, optRandOverride) {
+    const cfg = SLH_PARAMS[paramSet];
+    if (!cfg) throw new Error("Unsupported SLH-DSA set: " + paramSet);
+    if (ctxBytes.length > 255) throw new Error("Context exceeds 255 bytes.");
+    const n = cfg.n;
+    const skSeed = sk.subarray(0, n), skPrf = sk.subarray(n, 2 * n), pkSeed = sk.subarray(2 * n, 3 * n), pkRoot = sk.subarray(3 * n, 4 * n);
+    const { prfF, hTl, prfMsg, hMsg } = makeSlhHashers(cfg, pkSeed);
+
+    const mPrime = concatU8(new Uint8Array([0x00, ctxBytes.length]), ctxBytes, msgBytes);
+    const rVal = prfMsg(skPrf, optRandOverride || RNG(n), mPrime);
+    const digest = hMsg(rVal, pkRoot, mPrime);
+
+    const kaBytes = (cfg.k * cfg.a + 7) >>> 3, treeBytes = (cfg.h - cfg.hp + 7) >>> 3, leafBytes = (cfg.hp + 7) >>> 3;
+    const md = digest.subarray(0, kaBytes);
+    let idxTree = bytesToBigIntBE(digest.subarray(kaBytes, kaBytes + treeBytes)) & ((1n << BigInt(cfg.h - cfg.hp)) - 1n);
+    let idxLeaf = Number(bytesToBigIntBE(digest.subarray(kaBytes + treeBytes, kaBytes + treeBytes + leafBytes))) & ((1 << cfg.hp) - 1);
+
+    const forsIndices = base2b(md, cfg.a, cfg.k), leavesPerFors = 1 << cfg.a;
+    const forsSigParts = [], forsRoots = new Uint8Array(cfg.k * n);
+
+    for (let tIdx = 0; tIdx < cfg.k; tIdx++) {
+      const sVal = forsIndices[tIdx], baseOff = tIdx * leavesPerFors;
+      forsSigParts.push(prfF(packAdrsC(0, idxTree, 6, idxLeaf, 0, baseOff + sVal), skSeed));
+      let currLvl = new Array(leavesPerFors);
+      for (let loc = 0; loc < leavesPerFors; loc++) {
+        currLvl[loc] = prfF(packAdrsC(0, idxTree, 3, idxLeaf, 0, baseOff + loc), prfF(packAdrsC(0, idxTree, 6, idxLeaf, 0, baseOff + loc), skSeed));
+      }
+      let idxInTree = sVal;
+      for (let z = 1; z <= cfg.a; z++) {
+        forsSigParts.push(currLvl[idxInTree ^ 1]);
+        const half = currLvl.length >>> 1, nxtLvl = new Array(half), gOff = tIdx * (1 << (cfg.a - z));
+        for (let pI = 0; pI < half; pI++) nxtLvl[pI] = hTl(packAdrsC(0, idxTree, 3, idxLeaf, z, gOff + pI), concatU8(currLvl[2 * pI], currLvl[2 * pI + 1]));
+        currLvl = nxtLvl; idxInTree >>>= 1;
+      }
+      forsRoots.set(currLvl[0], tIdx * n);
+    }
+
+    let pkCurr = hTl(packAdrsC(0, idxTree, 4, idxLeaf, 0, 0), forsRoots);
+    const htParts = [];
+    let tCur = idxTree, lCur = idxLeaf;
+    const hpBig = BigInt(cfg.hp), hpMaskBig = (1n << hpBig) - 1n;
+
+    for (let layerJ = 0; layerJ < cfg.d; layerJ++) {
+      const levels = xmssBuildFull(cfg, skSeed, layerJ, tCur, prfF, hTl);
+      htParts.push(wotsSign(cfg, pkCurr, skSeed, layerJ, tCur, lCur, prfF));
+      for (let z = 0; z < cfg.hp; z++) htParts.push(levels[z][(lCur >>> z) ^ 1]);
+      pkCurr = levels[levels.length - 1][0];
+      lCur = Number(tCur & hpMaskBig);
+      tCur >>= hpBig;
+    }
+    return concatU8(rVal, ...forsSigParts, ...htParts);
+  }
+
+  function slhVerify(paramSet, sig, msgBytes, pk, ctxBytes) {
+    const cfg = SLH_PARAMS[paramSet];
+    if (!cfg || sig.length !== cfg.sigBytes || pk.length !== 2 * cfg.n || ctxBytes.length > 255) return false;
+    const n = cfg.n, pkSeed = pk.subarray(0, n), pkRoot = pk.subarray(n, 2 * n);
+    const { prfF, hTl, hMsg } = makeSlhHashers(cfg, pkSeed);
+
+    const rVal = sig.subarray(0, n);
+    let pos = n;
+    const mPrime = concatU8(new Uint8Array([0x00, ctxBytes.length]), ctxBytes, msgBytes);
+    const digest = hMsg(rVal, pkRoot, mPrime);
+
+    const kaBytes = (cfg.k * cfg.a + 7) >>> 3, treeBytes = (cfg.h - cfg.hp + 7) >>> 3, leafBytes = (cfg.hp + 7) >>> 3;
+    const md = digest.subarray(0, kaBytes);
+    let idxTree = bytesToBigIntBE(digest.subarray(kaBytes, kaBytes + treeBytes)) & ((1n << BigInt(cfg.h - cfg.hp)) - 1n);
+    let idxLeaf = Number(bytesToBigIntBE(digest.subarray(kaBytes + treeBytes, kaBytes + treeBytes + leafBytes))) & ((1 << cfg.hp) - 1);
+
+    const forsIndices = base2b(md, cfg.a, cfg.k), forsRoots = new Uint8Array(cfg.k * n);
+    for (let tIdx = 0; tIdx < cfg.k; tIdx++) {
+      const sVal = forsIndices[tIdx], skS = sig.subarray(pos, pos + n); pos += n;
+      let gIdx = tIdx * (1 << cfg.a) + sVal;
+      let node = prfF(packAdrsC(0, idxTree, 3, idxLeaf, 0, gIdx), skS);
+      for (let z = 1; z <= cfg.a; z++) {
+        const authZ = sig.subarray(pos, pos + n); pos += n;
+        const evenChild = ((sVal >>> (z - 1)) & 1) === 0;
+        gIdx >>>= 1;
+        node = hTl(packAdrsC(0, idxTree, 3, idxLeaf, z, gIdx), evenChild ? concatU8(node, authZ) : concatU8(authZ, node));
+      }
+      forsRoots.set(node, tIdx * n);
+    }
+
+    let pkCurr = hTl(packAdrsC(0, idxTree, 4, idxLeaf, 0, 0), forsRoots);
+    const wotsSigLen = (cfg.len1 + cfg.len2) * n;
+    let tCur = idxTree, lCur = idxLeaf;
+    const hpBig = BigInt(cfg.hp), hpMaskBig = (1n << hpBig) - 1n;
+
+    for (let layerJ = 0; layerJ < cfg.d; layerJ++) {
+      const wSig = sig.subarray(pos, pos + wotsSigLen); pos += wotsSigLen;
+      let node = wotsPkFromSig(cfg, wSig, pkCurr, layerJ, tCur, lCur, prfF, hTl);
+      let nodeIdx = lCur;
+      for (let z = 1; z <= cfg.hp; z++) {
+        const authZ = sig.subarray(pos, pos + n); pos += n;
+        const evenChild = (nodeIdx & 1) === 0;
+        nodeIdx >>>= 1;
+        node = hTl(packAdrsC(layerJ, tCur, 2, 0, z, nodeIdx), evenChild ? concatU8(node, authZ) : concatU8(authZ, node));
+      }
+      pkCurr = node;
+      lCur = Number(tCur & hpMaskBig);
+      tCur >>= hpBig;
+    }
+
+    let diff = 0;
+    for (let i = 0; i < n; i++) diff |= (pkCurr[i] ^ pkRoot[i]);
+    return diff === 0;
+  }
+
+  // 5. NIST FIPS 204 ML-DSA-65
+  const ML_Q = 8380417, ML_K = 6, ML_L = 5, ML_ETA = 4, ML_TAU = 49, ML_BETA = 196;
+  const ML_GAMMA1 = 524288, ML_GAMMA2 = 261888, ML_OMEGA = 55, ML_D = 13;
+
+  const ML_ZETAS = (() => {
+    const z = new Int32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let x = i, rev = 0;
+      for (let b = 0; b < 8; b++) { rev = (rev << 1) | (x & 1); x >>>= 1; }
+      let acc = 1, base = 1753;
+      while (rev > 0) { if (rev & 1) acc = (acc * base) % ML_Q; base = (base * base) % ML_Q; rev >>>= 1; }
+      z[i] = acc;
+    }
+    return z;
+  })();
+
+  function mlNtt(poly) {
+    const p = new Int32Array(poly);
+    let m = 0;
+    for (let len = 128; len >= 1; len >>>= 1) {
+      for (let start = 0; start < 256; start += 2 * len) {
+        const z = ML_ZETAS[++m];
+        for (let j = start; j < start + len; j++) {
+          const t = (z * p[j + len]) % ML_Q;
+          p[j + len] = p[j] >= t ? (p[j] - t) : (p[j] + ML_Q - t);
+          const s = p[j] + t;
+          p[j] = s >= ML_Q ? (s - ML_Q) : s;
+        }
+      }
+    }
+    return p;
+  }
+
+  function mlInvNtt(poly) {
+    const p = new Int32Array(poly);
+    let m = 256;
+    for (let len = 1; len < 256; len <<= 1) {
+      for (let start = 0; start < 256; start += 2 * len) {
+        const z = ML_Q - ML_ZETAS[--m];
+        for (let j = start; j < start + len; j++) {
+          const t = p[j], u = p[j + len];
+          const s = t + u;
+          p[j] = s >= ML_Q ? (s - ML_Q) : s;
+          const diff = t >= u ? (t - u) : (t + ML_Q - u);
+          p[j + len] = (z * diff) % ML_Q;
+        }
+      }
+    }
+    for (let i = 0; i < 256; i++) p[i] = (p[i] * 8347681) % ML_Q;
+    return p;
+  }
+
+  function mlRejNttPoly(rho, s, r) {
+    const seed = concatU8(rho, new Uint8Array([s, r]));
+    let blocks = 6, buf = shake128(seed, 168 * blocks);
+    const out = new Int32Array(256);
+    let cnt = 0, pos = 0;
+    while (cnt < 256) {
+      if (pos + 3 > buf.length) { blocks += 4; buf = shake128(seed, 168 * blocks); }
+      const val = buf[pos] | (buf[pos + 1] << 8) | ((buf[pos + 2] & 0x7f) << 16);
+      pos += 3;
+      if (val < ML_Q) out[cnt++] = val;
+    }
+    return out;
+  }
+
+  function mlRejBoundedPoly(rhoP, nonce) {
+    const seed = concatU8(rhoP, new Uint8Array([nonce & 0xff, (nonce >>> 8) & 0xff]));
+    let blocks = 4, buf = shake256(seed, 136 * blocks);
+    const out = new Int32Array(256);
+    let cnt = 0, pos = 0;
+    while (cnt < 256) {
+      if (pos >= buf.length) { blocks += 2; buf = shake256(seed, 136 * blocks); }
+      const b = buf[pos++];
+      const z0 = b & 0x0f, z1 = b >>> 4;
+      if (z0 < 9) out[cnt++] = z0 <= 4 ? (4 - z0) : (ML_Q + 4 - z0);
+      if (z1 < 9 && cnt < 256) out[cnt++] = z1 <= 4 ? (4 - z1) : (ML_Q + 4 - z1);
+    }
+    return out;
+  }
+
+  function mlPower2Round(r) {
+    const rp = r % ML_Q;
+    let r0 = rp & 8191;
+    if (r0 > 4096) r0 -= 8192;
+    return [(rp - r0) >>> ML_D, r0 < 0 ? (r0 + ML_Q) : r0];
+  }
+
+  function mlDecompose(r) {
+    const rp = r % ML_Q, alpha = 2 * ML_GAMMA2;
+    let r0 = rp % alpha;
+    if (r0 > ML_GAMMA2) r0 -= alpha;
+    if (rp - r0 === ML_Q - 1) return [0, r0 - 1];
+    return [(rp - r0) / alpha, r0];
+  }
+
+  function mlMakeHint(z, r) { return mlDecompose(r)[0] !== mlDecompose((r + z) % ML_Q)[0] ? 1 : 0; }
+  function mlUseHint(h, r) {
+    const [r1, r0] = mlDecompose(r);
+    if (h === 1) return r0 > 0 ? ((r1 + 1) & 15) : ((r1 + 15) & 15);
+    return r1;
+  }
+
+  function mlInfNorm(poly) {
+    let mx = 0;
+    const halfQ = ML_Q >>> 1;
+    for (let i = 0; i < 256; i++) {
+      const v = poly[i] > halfQ ? (ML_Q - poly[i]) : poly[i];
+      if (v > mx) mx = v;
+    }
+    return mx;
+  }
+
+  function mlSimpleBitPack(coeffs, bits) {
+    const out = new Uint8Array(32 * bits);
+    let acc = 0, accBits = 0, idx = 0;
+    for (let i = 0; i < 256; i++) {
+      acc |= (coeffs[i] << accBits);
+      accBits += bits;
+      while (accBits >= 8) { out[idx++] = acc & 0xff; acc >>>= 8; accBits -= 8; }
+    }
+    return out;
+  }
+
+  function mlSimpleBitUnpack(data, bits) {
+    const mask = (1 << bits) - 1, out = new Int32Array(256);
+    let acc = 0, accBits = 0, pos = 0;
+    for (let i = 0; i < 256; i++) {
+      while (accBits < bits) { acc |= (data[pos++] << accBits); accBits += 8; }
+      out[i] = acc & mask; acc >>>= bits; accBits -= bits;
+    }
+    return out;
+  }
+
+  function mlBitPack(coeffs, bBound, bits) {
+    const coded = new Int32Array(256), halfQ = ML_Q >>> 1;
+    for (let i = 0; i < 256; i++) coded[i] = bBound - (coeffs[i] > halfQ ? (coeffs[i] - ML_Q) : coeffs[i]);
+    return mlSimpleBitPack(coded, bits);
+  }
+
+  function mlBitUnpack(data, bBound, bits) {
+    const raw = mlSimpleBitUnpack(data, bits), out = new Int32Array(256);
+    for (let i = 0; i < 256; i++) { const v = bBound - raw[i]; out[i] = v < 0 ? (v + ML_Q) : v; }
+    return out;
+  }
+
+  function mlSampleInBall(cTilde) {
+    let blocks = 4, buf = shake256(cTilde, 136 * blocks);
+    let signs = 0n;
+    for (let k = 7; k >= 0; k--) signs = (signs << 8n) | BigInt(buf[k]);
+    let pos = 8;
+    const c = new Int32Array(256);
+    for (let i = 256 - ML_TAU; i < 256; i++) {
+      let j;
+      do {
+        if (pos >= buf.length) { blocks += 2; buf = shake256(cTilde, 136 * blocks); }
+        j = buf[pos++];
+      } while (j > i);
+      c[i] = c[j];
+      c[j] = (signs & 1n) === 1n ? (ML_Q - 1) : 1;
+      signs >>= 1n;
+    }
+    return c;
+  }
+
+  function mlExpandMaskPoly(rhoPP, kappa) {
+    return mlBitUnpack(shake256(concatU8(rhoPP, new Uint8Array([kappa & 0xff, (kappa >>> 8) & 0xff])), 640), ML_GAMMA1, 20);
+  }
+
+  function mldsa65Keygen(deterministicSeed32) {
+    const xi = deterministicSeed32 || RNG(32);
+    const exp = shake256(concatU8(xi, new Uint8Array([ML_K, ML_L])), 128);
+    const rho = exp.subarray(0, 32), rhoP = exp.subarray(32, 96), keyK = exp.subarray(96, 128);
+    const aHat = Array.from({ length: ML_K }, (_, r) => Array.from({ length: ML_L }, (__, s) => mlRejNttPoly(rho, s, r)));
+    const s1 = Array.from({ length: ML_L }, (_, i) => mlRejBoundedPoly(rhoP, i));
+    const s2 = Array.from({ length: ML_K }, (_, i) => mlRejBoundedPoly(rhoP, ML_L + i));
+    const s1Hat = s1.map(mlNtt);
+
+    const t1Parts = [], t0Parts = [];
+    for (let r = 0; r < ML_K; r++) {
+      const acc = new Float64Array(256);
+      for (let s = 0; s < ML_L; s++) {
+        const aRS = aHat[r][s], s1S = s1Hat[s];
+        for (let i = 0; i < 256; i++) acc[i] += aRS[i] * s1S[i];
+      }
+      const modAcc = new Int32Array(256);
+      for (let i = 0; i < 256; i++) modAcc[i] = acc[i] % ML_Q;
+      const as1 = mlInvNtt(modAcc), p1 = new Int32Array(256), p0 = new Int32Array(256);
+      for (let i = 0; i < 256; i++) { const [r1, r0] = mlPower2Round((as1[i] + s2[r][i]) % ML_Q); p1[i] = r1; p0[i] = r0; }
+      t1Parts.push(mlSimpleBitPack(p1, 10));
+      t0Parts.push(mlBitPack(p0, 4096, 13));
+    }
+    const publicKey = concatU8(rho, ...t1Parts);
+    const tr = shake256(publicKey, 64);
+    const secretKey = concatU8(rho, keyK, tr, ...s1.map(p => mlBitPack(p, ML_ETA, 4)), ...s2.map(p => mlBitPack(p, ML_ETA, 4)), ...t0Parts);
+    return { publicKey, secretKey };
+  }
+
+  function mldsa65Sign(msgBytes, sk, ctxBytes, rndOverride32) {
+    if (ctxBytes.length > 255) throw new Error("Context exceeds 255 bytes.");
+    const rho = sk.subarray(0, 32), keyK = sk.subarray(32, 64), tr = sk.subarray(64, 128);
+    let off = 128;
+    const s1Hat = Array.from({ length: ML_L }, (_, i) => mlNtt(mlBitUnpack(sk.subarray(off + i * 128, off + (i + 1) * 128), ML_ETA, 4))); off += ML_L * 128;
+    const s2Hat = Array.from({ length: ML_K }, (_, i) => mlNtt(mlBitUnpack(sk.subarray(off + i * 128, off + (i + 1) * 128), ML_ETA, 4))); off += ML_K * 128;
+    const t0Hat = Array.from({ length: ML_K }, (_, i) => mlNtt(mlBitUnpack(sk.subarray(off + i * 416, off + (i + 1) * 416), 4096, 13)));
+
+    const aHat = Array.from({ length: ML_K }, (_, r) => Array.from({ length: ML_L }, (__, s) => mlRejNttPoly(rho, s, r)));
+    const mPrime = concatU8(new Uint8Array([0x00, ctxBytes.length]), ctxBytes, msgBytes);
+    const mu = shake256(concatU8(tr, mPrime), 64);
+    const rhoPP = shake256(concatU8(keyK, rndOverride32 || RNG(32), mu), 64);
+
+    let kappa = 0;
+    while (true) {
+      const y = Array.from({ length: ML_L }, (_, s) => mlExpandMaskPoly(rhoPP, kappa + s)); kappa += ML_L;
+      const yHat = y.map(mlNtt), w = new Array(ML_K), w1Parts = new Array(ML_K);
+      for (let r = 0; r < ML_K; r++) {
+        const acc = new Float64Array(256);
+        for (let s = 0; s < ML_L; s++) {
+          const aRS = aHat[r][s], yS = yHat[s];
+          for (let i = 0; i < 256; i++) acc[i] += aRS[i] * yS[i];
+        }
+        const modAcc = new Int32Array(256);
+        for (let i = 0; i < 256; i++) modAcc[i] = acc[i] % ML_Q;
+        const wr = mlInvNtt(modAcc); w[r] = wr;
+        const w1R = new Int32Array(256);
+        for (let i = 0; i < 256; i++) w1R[i] = mlDecompose(wr[i])[0];
+        w1Parts[r] = mlSimpleBitPack(w1R, 4);
+      }
+
+      const cTilde = shake256(concatU8(mu, ...w1Parts), 48);
+      const cHat = mlNtt(mlSampleInBall(cTilde));
+
+      const z = new Array(ML_L);
+      let zOk = true;
+      for (let s = 0; s < ML_L; s++) {
+        const prod = new Int32Array(256);
+        for (let i = 0; i < 256; i++) prod[i] = (cHat[i] * s1Hat[s][i]) % ML_Q;
+        const cs1 = mlInvNtt(prod), zs = new Int32Array(256);
+        for (let i = 0; i < 256; i++) zs[i] = (y[s][i] + cs1[i]) % ML_Q;
+        if (mlInfNorm(zs) >= ML_GAMMA1 - ML_BETA) { zOk = false; break; }
+        z[s] = zs;
+      }
+      if (!zOk) continue;
+
+      const cs2 = new Array(ML_K);
+      let r0Ok = true;
+      for (let r = 0; r < ML_K; r++) {
+        const prod = new Int32Array(256);
+        for (let i = 0; i < 256; i++) prod[i] = (cHat[i] * s2Hat[r][i]) % ML_Q;
+        cs2[r] = mlInvNtt(prod);
+        const r0Poly = new Int32Array(256);
+        for (let i = 0; i < 256; i++) {
+          const diff = w[r][i] >= cs2[r][i] ? (w[r][i] - cs2[r][i]) : (w[r][i] + ML_Q - cs2[r][i]);
+          const low = mlDecompose(diff)[1];
+          r0Poly[i] = low < 0 ? (low + ML_Q) : low;
+        }
+        if (mlInfNorm(r0Poly) >= ML_GAMMA2 - ML_BETA) { r0Ok = false; break; }
+      }
+      if (!r0Ok) continue;
+
+      const ct0 = new Array(ML_K);
+      let ct0Ok = true;
+      for (let r = 0; r < ML_K; r++) {
+        const prod = new Int32Array(256);
+        for (let i = 0; i < 256; i++) prod[i] = (cHat[i] * t0Hat[r][i]) % ML_Q;
+        ct0[r] = mlInvNtt(prod);
+        if (mlInfNorm(ct0[r]) >= ML_GAMMA2) { ct0Ok = false; break; }
+      }
+      if (!ct0Ok) continue;
+
+      const hBuf = new Uint8Array(ML_OMEGA + ML_K);
+      let ones = 0, overflow = false;
+      for (let r = 0; r < ML_K; r++) {
+        for (let i = 0; i < 256; i++) {
+          const negCt0 = ct0[r][i] === 0 ? 0 : (ML_Q - ct0[r][i]);
+          const base = (w[r][i] + ML_Q - cs2[r][i] + ct0[r][i]) % ML_Q;
+          if (mlMakeHint(negCt0, base) === 1) {
+            if (ones >= ML_OMEGA) { overflow = true; break; }
+            hBuf[ones++] = i;
+          }
+        }
+        if (overflow) break;
+        hBuf[ML_OMEGA + r] = ones;
+      }
+      if (overflow) continue;
+
+      return concatU8(cTilde, ...z.map(p => mlBitPack(p, ML_GAMMA1, 20)), hBuf);
+    }
+  }
+
+  function mldsa65Verify(sig, msgBytes, pk, ctxBytes) {
+    if (pk.length !== 1952 || sig.length !== 3309 || ctxBytes.length > 255) return false;
+    const rho = pk.subarray(0, 32);
+    const t1 = Array.from({ length: ML_K }, (_, r) => mlSimpleBitUnpack(pk.subarray(32 + r * 320, 32 + (r + 1) * 320), 10));
+    const cTilde = sig.subarray(0, 48);
+    const z = new Array(ML_L);
+    for (let s = 0; s < ML_L; s++) {
+      z[s] = mlBitUnpack(sig.subarray(48 + s * 640, 48 + (s + 1) * 640), ML_GAMMA1, 20);
+      if (mlInfNorm(z[s]) >= ML_GAMMA1 - ML_BETA) return false;
+    }
+
+    const yHint = sig.subarray(3248);
+    const hints = Array.from({ length: ML_K }, () => new Uint8Array(256));
+    let idx = 0;
+    for (let r = 0; r < ML_K; r++) {
+      const limit = yHint[ML_OMEGA + r];
+      if (limit < idx || limit > ML_OMEGA) return false;
+      const first = idx;
+      while (idx < limit) {
+        if (idx > first && yHint[idx - 1] >= yHint[idx]) return false;
+        hints[r][yHint[idx++]] = 1;
+      }
+    }
+    for (let extra = idx; extra < ML_OMEGA; extra++) if (yHint[extra] !== 0) return false;
+
+    const aHat = Array.from({ length: ML_K }, (_, r) => Array.from({ length: ML_L }, (__, s) => mlRejNttPoly(rho, s, r)));
+    const tr = shake256(pk, 64);
+    const mu = shake256(concatU8(tr, new Uint8Array([0x00, ctxBytes.length]), ctxBytes, msgBytes), 64);
+    const cHat = mlNtt(mlSampleInBall(cTilde)), zHat = z.map(mlNtt);
+
+    const w1Parts = new Array(ML_K);
+    for (let r = 0; r < ML_K; r++) {
+      const t1Shift = new Int32Array(256);
+      for (let i = 0; i < 256; i++) t1Shift[i] = (t1[r][i] << ML_D) % ML_Q;
+      const t1Hat = mlNtt(t1Shift), acc = new Float64Array(256);
+      for (let s = 0; s < ML_L; s++) {
+        const aRS = aHat[r][s], zS = zHat[s];
+        for (let i = 0; i < 256; i++) acc[i] += aRS[i] * zS[i];
+      }
+      const modAcc = new Int32Array(256);
+      for (let i = 0; i < 256; i++) {
+        const az = acc[i] % ML_Q, ct = (cHat[i] * t1Hat[i]) % ML_Q;
+        modAcc[i] = az >= ct ? (az - ct) : (az + ML_Q - ct);
+      }
+      const wApprox = mlInvNtt(modAcc), w1R = new Int32Array(256);
+      for (let i = 0; i < 256; i++) w1R[i] = mlUseHint(hints[r][i], wApprox[i]);
+      w1Parts[r] = mlSimpleBitPack(w1R, 4);
+    }
+
+    const cTildePrime = shake256(concatU8(mu, ...w1Parts), 48);
+    let diff = 0;
+    for (let i = 0; i < 48; i++) diff |= (cTilde[i] ^ cTildePrime[i]);
+    return diff === 0;
+  }
+
+  return { sha256, hmacSha256, shake256, slhKeygen, slhSign, slhVerify, mldsa65Keygen, mldsa65Sign, mldsa65Verify };
+}
+
+
+// ============================================================================
+// PQP VAULT v1.1.0 — SECTION III: PURE-JS AES-256-GCM & QR FALLBACKS,
+// ADAPTIVE BLOB WORKER, RFC 6962 MERKLE TREE, UI CONTROLLERS & SELF-TEST
+// ============================================================================
+
+const localCore = pqpCryptoCoreFactory();
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const HAS_SUBTLE = Boolean(window.crypto && window.crypto.subtle);
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function bytesToHex(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i++) s += bytes[i].toString(16).padStart(2, "0");
+  return s;
+}
+
+function hexToBytes(hex) {
+  const clean = hex.trim().toLowerCase();
+  if (clean.length % 2 !== 0 || !/^[0-9a-f]*$/.test(clean)) {
+    throw new Error("Invalid hexadecimal string.");
+  }
+  const out = new Uint8Array(clean.length >>> 1);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function bytesToB64(bytes) {
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function b64ToBytes(b64) {
+  const bin = atob(b64.trim());
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function concatBytes(...arrays) {
+  let total = 0;
+  for (let i = 0; i < arrays.length; i++) total += arrays[i].length;
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (let i = 0; i < arrays.length; i++) {
+    out.set(arrays[i], off);
+    off += arrays[i].length;
+  }
+  return out;
+}
+
+async function sha256Bytes(dataBytes) {
+  if (HAS_SUBTLE) {
+    return new Uint8Array(await window.crypto.subtle.digest("SHA-256", dataBytes));
+  }
+  return localCore.sha256(dataBytes);
+}
+
+// 1. PURE-JS AES-256-GCM & PBKDF2-HMAC-SHA256 FALLBACK (FOR NON-SUBTLE file://)
+const AES_SBOX = (() => {
+  const sbox = new Uint8Array(256);
+  let p = 1, q = 1;
+  do {
+    p = (p ^ (p << 1) ^ ((p & 0x80) ? 0x11b : 0)) & 0xff;
+    q ^= (q << 1) & 0xff;
+    q ^= (q << 2) & 0xff;
+    q ^= (q << 4) & 0xff;
+    if (q & 0x80) q ^= 0x09;
+    q &= 0xff;
+    const x = q ^ ((q << 1) | (q >>> 7)) ^ ((q << 2) | (q >>> 6)) ^
+              ((q << 3) | (q >>> 5)) ^ ((q << 4) | (q >>> 4)) ^ 0x63;
+    sbox[p] = x & 0xff;
+  } while (p !== 1);
+  sbox[0] = 0x63;
+  return sbox;
+})();
+
+const AES_RCON = [0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36];
+const aesXtime = (a) => ((a & 0x80) ? (((a << 1) ^ 0x1b) & 0xff) : ((a << 1) & 0xff));
+
+function aes256ExpandKey(key32) {
+  const w = new Uint32Array(60);
+  for (let i = 0; i < 8; i++) {
+    w[i] = ((key32[4 * i] << 24) | (key32[4 * i + 1] << 16) | (key32[4 * i + 2] << 8) | key32[4 * i + 3]) >>> 0;
+  }
+  for (let i = 8; i < 60; i++) {
+    let temp = w[i - 1];
+    if (i % 8 === 0) {
+      const rot = ((temp << 8) | (temp >>> 24)) >>> 0;
+      temp = (
+        ((AES_SBOX[(rot >>> 24) & 0xff] << 24) |
+         (AES_SBOX[(rot >>> 16) & 0xff] << 16) |
+         (AES_SBOX[(rot >>> 8) & 0xff] << 8) |
+          AES_SBOX[rot & 0xff]) ^ (AES_RCON[i / 8] << 24)
+      ) >>> 0;
+    } else if (i % 8 === 4) {
+      temp = (
+        (AES_SBOX[(temp >>> 24) & 0xff] << 24) |
+        (AES_SBOX[(temp >>> 16) & 0xff] << 16) |
+        (AES_SBOX[(temp >>> 8) & 0xff] << 8) |
+         AES_SBOX[temp & 0xff]
+      ) >>> 0;
+    }
+    w[i] = (w[i - 8] ^ temp) >>> 0;
+  }
+  const rk = new Uint8Array(240);
+  for (let i = 0; i < 60; i++) {
+    rk[4 * i] = (w[i] >>> 24) & 0xff;
+    rk[4 * i + 1] = (w[i] >>> 16) & 0xff;
+    rk[4 * i + 2] = (w[i] >>> 8) & 0xff;
+    rk[4 * i + 3] = w[i] & 0xff;
+  }
+  return rk;
+}
+
+function aes256EncryptBlock(rk, blk16) {
+  const s = new Uint8Array(16), t = new Uint8Array(16);
+  for (let i = 0; i < 16; i++) s[i] = blk16[i] ^ rk[i];
+  for (let rnd = 1; rnd <= 14; rnd++) {
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) t[r + 4 * c] = AES_SBOX[s[r + 4 * ((c + r) & 3)]];
+    }
+    if (rnd < 14) {
+      for (let c = 0; c < 4; c++) {
+        const i = 4 * c, a0 = t[i], a1 = t[i + 1], a2 = t[i + 2], a3 = t[i + 3];
+        const h = a0 ^ a1 ^ a2 ^ a3;
+        t[i]     ^= h ^ aesXtime(a0 ^ a1);
+        t[i + 1] ^= h ^ aesXtime(a1 ^ a2);
+        t[i + 2] ^= h ^ aesXtime(a2 ^ a3);
+        t[i + 3] ^= h ^ aesXtime(a3 ^ a0);
+      }
+    }
+    const off = rnd * 16;
+    for (let i = 0; i < 16; i++) s[i] = t[i] ^ rk[off + i];
+  }
+  return s;
+}
+
+function u8ToBig128(b16) {
+  let v = 0n;
+  for (let i = 0; i < 16; i++) v = (v << 8n) | BigInt(b16[i]);
+  return v;
+}
+
+function big128ToU8(val) {
+  const out = new Uint8Array(16);
+  let v = val;
+  for (let i = 15; i >= 0; i--) { out[i] = Number(v & 0xffn); v >>= 8n; }
+  return out;
+}
+
+function ghashMul128(xBig, yBig) {
+  let z = 0n, v = yBig;
+  const R_POLY = 0xe1n << 120n;
+  for (let i = 127n; i >= 0n; i--) {
+    if (((xBig >> i) & 1n) === 1n) z ^= v;
+    const lsb = v & 1n;
+    v >>= 1n;
+    if (lsb === 1n) v ^= R_POLY;
+  }
+  return z;
+}
+
+function ghashCompute(hBytes16, ciphertext) {
+  const hBig = u8ToBig128(hBytes16);
+  let y = 0n;
+  const blk = new Uint8Array(16);
+  for (let off = 0; off < ciphertext.length; off += 16) {
+    blk.fill(0);
+    blk.set(ciphertext.subarray(off, Math.min(off + 16, ciphertext.length)), 0);
+    y = ghashMul128(y ^ u8ToBig128(blk), hBig);
+  }
+  blk.fill(0);
+  let bitLen = BigInt(ciphertext.length) * 8n;
+  for (let i = 15; i >= 8; i--) { blk[i] = Number(bitLen & 0xffn); bitLen >>= 8n; }
+  y = ghashMul128(y ^ u8ToBig128(blk), hBig);
+  return big128ToU8(y);
+}
+
+function aes256GcmEncryptPure(key32, iv12, pt) {
+  const rk = aes256ExpandKey(key32);
+  const hSub = aes256EncryptBlock(rk, new Uint8Array(16));
+  const j0 = concatBytes(iv12, new Uint8Array([0, 0, 0, 1]));
+  const ct = new Uint8Array(pt.length), cb = new Uint8Array(16);
+  cb.set(iv12, 0);
+  let ctr = 2;
+  for (let off = 0; off < pt.length; off += 16) {
+    cb[12] = (ctr >>> 24) & 0xff; cb[13] = (ctr >>> 16) & 0xff;
+    cb[14] = (ctr >>> 8) & 0xff;  cb[15] = ctr & 0xff;
+    ctr++;
+    const ks = aes256EncryptBlock(rk, cb);
+    const take = Math.min(16, pt.length - off);
+    for (let i = 0; i < take; i++) ct[off + i] = pt[off + i] ^ ks[i];
+  }
+  const sTag = ghashCompute(hSub, ct), eJ0 = aes256EncryptBlock(rk, j0), tag = new Uint8Array(16);
+  for (let i = 0; i < 16; i++) tag[i] = sTag[i] ^ eJ0[i];
+  return concatBytes(ct, tag);
+}
+
+function aes256GcmDecryptPure(key32, iv12, ctAndTag) {
+  if (ctAndTag.length < 16) throw new Error("AES-GCM ciphertext too short.");
+  const ct = ctAndTag.subarray(0, ctAndTag.length - 16), tag = ctAndTag.subarray(ctAndTag.length - 16);
+  const rk = aes256ExpandKey(key32), hSub = aes256EncryptBlock(rk, new Uint8Array(16));
+  const j0 = concatBytes(iv12, new Uint8Array([0, 0, 0, 1]));
+  const sTag = ghashCompute(hSub, ct), eJ0 = aes256EncryptBlock(rk, j0);
+  let diff = 0;
+  for (let i = 0; i < 16; i++) diff |= (tag[i] ^ sTag[i] ^ eJ0[i]);
+  if (diff !== 0) throw new Error("AES-256-GCM authentication tag mismatch (wrong passphrase or corrupted file).");
+
+  const pt = new Uint8Array(ct.length), cb = new Uint8Array(16);
+  cb.set(iv12, 0);
+  let ctr = 2;
+  for (let off = 0; off < ct.length; off += 16) {
+    cb[12] = (ctr >>> 24) & 0xff; cb[13] = (ctr >>> 16) & 0xff;
+    cb[14] = (ctr >>> 8) & 0xff;  cb[15] = ctr & 0xff;
+    ctr++;
+    const ks = aes256EncryptBlock(rk, cb);
+    const take = Math.min(16, ct.length - off);
+    for (let i = 0; i < take; i++) pt[off + i] = ct[off + i] ^ ks[i];
+  }
+  return pt;
+}
+
+async function pbkdf2Sha256Pure32(passBytes, salt16, iterations) {
+  let u = localCore.hmacSha256(passBytes, concatBytes(salt16, new Uint8Array([0, 0, 0, 1])));
+  const dk = new Uint8Array(u);
+  for (let i = 2; i <= iterations; i++) {
+    u = localCore.hmacSha256(passBytes, u);
+    for (let k = 0; k < 32; k++) dk[k] ^= u[k];
+    if ((i & 0x3fff) === 0) await new Promise(r => setTimeout(r, 0));
+  }
+  return dk;
+}
+
+// 2. INLINE ISO/IEC 18004 BYTE-MODE QR CODE SVG GENERATOR (VERSIONS 1..12, M)
+const QR_GF_EXP = new Uint8Array(512), QR_GF_LOG = new Uint8Array(256);
+(() => {
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    QR_GF_EXP[i] = x; QR_GF_LOG[x] = i;
+    x <<= 1; if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i++) QR_GF_EXP[i] = QR_GF_EXP[i - 255];
+})();
+
+function qrGfMul(a, b) { return (a === 0 || b === 0) ? 0 : QR_GF_EXP[QR_GF_LOG[a] + QR_GF_LOG[b]]; }
+
+function qrRsEncode(dataBytes, nsym) {
+  let g = [1];
+  for (let i = 0; i < nsym; i++) {
+    const nxt = new Array(g.length + 1).fill(0), root = QR_GF_EXP[i];
+    for (let j = 0; j < g.length; j++) { nxt[j] ^= g[j]; nxt[j + 1] ^= qrGfMul(g[j], root); }
+    g = nxt;
+  }
+  const res = Array.from(dataBytes).concat(new Array(nsym).fill(0));
+  for (let i = 0; i < dataBytes.length; i++) {
+    const coef = res[i];
+    if (coef !== 0) for (let j = 1; j < g.length; j++) res[i + j] ^= qrGfMul(g[j], coef);
+  }
+  return res.slice(dataBytes.length);
+}
+
+const QR_VER_M_TABLE = {
+  1:  [16,  10, 1, 16, 0, 0,  []],
+  2:  [28,  16, 1, 28, 0, 0,  [6, 18]],
+  3:  [44,  26, 1, 44, 0, 0,  [6, 22]],
+  4:  [64,  18, 2, 32, 0, 0,  [6, 26]],
+  5:  [86,  24, 2, 43, 0, 0,  [6, 30]],
+  6:  [108, 16, 4, 27, 0, 0,  [6, 34]],
+  7:  [124, 18, 4, 31, 0, 0,  [6, 22, 38]],
+  8:  [154, 22, 2, 38, 2, 39, [6, 24, 42]],
+  9:  [182, 22, 3, 36, 2, 37, [6, 26, 46]],
+  10: [216, 26, 4, 43, 1, 44, [6, 28, 50]],
+  11: [254, 30, 1, 50, 4, 51, [6, 30, 54]],
+  12: [290, 22, 6, 36, 2, 37, [6, 32, 58]]
+};
+
+function renderQrSvg(textUtf8, modulePx = 3, marginModules = 2) {
+  const raw = enc.encode(textUtf8);
+  let ver = 0;
+  for (let v = 1; v <= 12; v++) {
+    if (raw.length + (v <= 9 ? 2 : 3) <= QR_VER_M_TABLE[v][0]) { ver = v; break; }
+  }
+  if (!ver) throw new Error("QR payload exceeds Version 12-M capacity.");
+
+  const [totData, ecPerBlk, g1B, g1K, g2B, g2K, aligns] = QR_VER_M_TABLE[ver];
+  const bits = [];
+  const pushBits = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+  pushBits(0b0100, 4);
+  pushBits(raw.length, ver <= 9 ? 8 : 16);
+  for (let i = 0; i < raw.length; i++) pushBits(raw[i], 8);
+  pushBits(0, Math.min(4, totData * 8 - bits.length));
+  while (bits.length % 8 !== 0) bits.push(0);
+
+  const codewords = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let b = 0;
+    for (let k = 0; k < 8; k++) b = (b << 1) | bits[i + k];
+    codewords.push(b);
+  }
+  const padBytes = [0xec, 0x11];
+  for (let p = 0; codewords.length < totData; p++) codewords.push(padBytes[p & 1]);
+
+  const dBlocks = [], eBlocks = [];
+  let pos = 0;
+  for (let b = 0; b < g1B; b++) { const blk = codewords.slice(pos, pos + g1K); pos += g1K; dBlocks.push(blk); eBlocks.push(qrRsEncode(blk, ecPerBlk)); }
+  for (let b = 0; b < g2B; b++) { const blk = codewords.slice(pos, pos + g2K); pos += g2K; dBlocks.push(blk); eBlocks.push(qrRsEncode(blk, ecPerBlk)); }
+
+  const interleaved = [], maxK = Math.max(g1K, g2K);
+  for (let i = 0; i < maxK; i++) for (const blk of dBlocks) if (i < blk.length) interleaved.push(blk[i]);
+  for (let i = 0; i < ecPerBlk; i++) for (const eblk of eBlocks) interleaved.push(eblk[i]);
+
+  const streamBits = [];
+  for (const cw of interleaved) for (let i = 7; i >= 0; i--) streamBits.push((cw >>> i) & 1);
+  if (ver >= 2 && ver <= 6) for (let i = 0; i < 7; i++) streamBits.push(0);
+
+  const size = 17 + 4 * ver;
+  const mat = Array.from({ length: size }, () => new Uint8Array(size));
+  const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+  const setFunc = (r, c, dark) => { if (r >= 0 && r < size && c >= 0 && c < size) { mat[r][c] = dark ? 1 : 0; isFunc[r][c] = 1; } };
+  const drawFinder = (tr, tc) => {
+    for (let dr = -1; dr <= 7; dr++) {
+      for (let dc = -1; dc <= 7; dc++) {
+        const in7 = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6);
+        const ring = in7 && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+        setFunc(tr + dr, tc + dc, ring);
+      }
+    }
+  };
+  drawFinder(0, 0); drawFinder(0, size - 7); drawFinder(size - 7, 0);
+  for (let i = 8; i < size - 8; i++) { setFunc(6, i, (i & 1) === 0); setFunc(i, 6, (i & 1) === 0); }
+  for (const ar of aligns) {
+    for (const ac of aligns) {
+      if ((ar < 9 && ac < 9) || (ar < 9 && ac > size - 10) || (ar > size - 10 && ac < 9)) continue;
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+        const m = Math.max(Math.abs(dr), Math.abs(dc));
+        setFunc(ar + dr, ac + dc, m === 0 || m === 2);
+      }
+    }
+  }
+  for (let i = 0; i < 9; i++) if (i !== 6) { setFunc(8, i, false); setFunc(i, 8, false); }
+  for (let i = 0; i < 8; i++) { setFunc(8, size - 1 - i, false); setFunc(size - 1 - i, 8, false); }
+  setFunc(size - 8, 8, true);
+
+  if (ver >= 7) {
+    let remV = ver;
+    for (let i = 0; i < 12; i++) remV = (remV << 1) ^ (((remV >>> 11) & 1) ? 0x1f25 : 0);
+    const vBits = (ver << 12) | remV;
+    for (let i = 0; i < 18; i++) {
+      const bit = ((vBits >>> i) & 1) === 1, r = Math.floor(i / 3), c = size - 11 + (i % 3);
+      setFunc(r, c, bit); setFunc(c, r, bit);
+    }
+  }
+
+  let bitIdx = 0, up = true;
+  for (let col = size - 1; col > 0; col -= 2) {
+    if (col === 6) col--;
+    for (let step = 0; step < size; step++) {
+      const r = up ? (size - 1 - step) : step;
+      for (let dc = 0; dc >= -1; dc--) {
+        const c = col + dc;
+        if (!isFunc[r][c]) {
+          let bVal = bitIdx < streamBits.length ? streamBits[bitIdx++] : 0;
+          if (((r + c) & 1) === 0) bVal ^= 1;
+          mat[r][c] = bVal;
+        }
+      }
+    }
+    up = !up;
+  }
+
+  const fmtBits = 0x5412; // Level M (00) + Mask 0 (000) BCH-encoded
+  for (let i = 0; i < 6; i++) setFunc(8, i, ((fmtBits >>> (14 - i)) & 1) === 1);
+  setFunc(8, 7, ((fmtBits >>> 8) & 1) === 1);
+  setFunc(8, 8, ((fmtBits >>> 7) & 1) === 1);
+  setFunc(7, 8, ((fmtBits >>> 6) & 1) === 1);
+  for (let i = 0; i < 6; i++) setFunc(5 - i, 8, ((fmtBits >>> (5 - i)) & 1) === 1);
+  for (let i = 0; i < 7; i++) setFunc(size - 1 - i, 8, ((fmtBits >>> (14 - i)) & 1) === 1);
+  for (let i = 0; i < 8; i++) setFunc(8, size - 8 + i, ((fmtBits >>> (7 - i)) & 1) === 1);
+
+  const fullDim = (size + 2 * marginModules) * modulePx, paths = [];
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (mat[r][c] === 1) {
+        const x = (c + marginModules) * modulePx, y = (r + marginModules) * modulePx;
+        paths.push(`M${x},${y}h${modulePx}v${modulePx}h-${modulePx}z`);
+      }
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${fullDim}" height="${fullDim}" viewBox="0 0 ${fullDim} ${fullDim}">` +
+         `<rect width="100%" height="100%" fill="#ffffff"/><path d="${paths.join("")}" fill="#000000"/></svg>`;
+}
+
+// 3. ADAPTIVE CLASSIC BLOB WORKER + DIRECT file:// FALLBACK ENGINE
+const PQP_CTX_BYTES = enc.encode("pqp-merkle-v1");
+
+function executeCoreTask(core, cmd, payload) {
+  if (cmd === "keygen") {
+    const slhKeys = core.slhKeygen(payload.paramSet);
+    const mldsaKeys = payload.includeMldsa ? core.mldsa65Keygen() : null;
+    return { paramSet: payload.paramSet, slhKeys, mldsaKeys };
+  }
+  if (cmd === "sign") {
+    const slhSig = core.slhSign(payload.paramSet, payload.msgBytes, payload.slhSecretKey, PQP_CTX_BYTES);
+    const mldsaSig = payload.mldsaSecretKey ? core.mldsa65Sign(payload.msgBytes, payload.mldsaSecretKey, PQP_CTX_BYTES) : null;
+    return { slhSig, mldsaSig };
+  }
+  if (cmd === "verify") {
+    const expectedLengths = { "SLH-DSA-SHA2-128s": 7856, "SLH-DSA-SHA2-128f": 17088, "SLH-DSA-SHA2-256s": 29792 };
+    if (payload.slhSig.length !== expectedLengths[payload.paramSet]) {
+      throw new Error("Structural pre-check failed: invalid SLH-DSA signature byte length.");
+    }
+    const slhValid = core.slhVerify(payload.paramSet, payload.slhSig, payload.msgBytes, payload.slhPublicKey, PQP_CTX_BYTES);
+    let mldsaValid = null;
+    if (payload.mldsaSig && payload.mldsaPublicKey) {
+      mldsaValid = core.mldsa65Verify(payload.mldsaSig, payload.msgBytes, payload.mldsaPublicKey, PQP_CTX_BYTES);
+    }
+    return { slhValid, mldsaValid };
+  }
+  if (cmd === "selftest") {
+    const hAbc = Array.from(core.sha256(new Uint8Array([0x61, 0x62, 0x63])), b => b.toString(16).padStart(2, "0")).join("");
+    if (hAbc !== "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") throw new Error("SHA-256 KAT mismatch.");
+    const xi = new Uint8Array(32);
+    for (let i = 0; i < 32; i++) xi[i] = i;
+    const mlKeys = core.mldsa65Keygen(xi);
+    const trHex = Array.from(mlKeys.secretKey.subarray(64, 128), b => b.toString(16).padStart(2, "0")).join("");
+    if (trHex !== "1b0563e3cd3346149c8c9ebcf23b0a4e5a900eea9c6562790a7c63e38663daa2dddb6e480dc405a1e701948b74841ef5cc1c3f2bf327972e9510510cd5375ecc") {
+      throw new Error("RFC 9881 ML-DSA-65 public-key tr KAT mismatch.");
+    }
+    const testMsg = new Uint8Array([0x50, 0x51, 0x50, 0x2d, 0x4b, 0x41, 0x54]);
+    const mlSig = core.mldsa65Sign(testMsg, mlKeys.secretKey, PQP_CTX_BYTES, new Uint8Array(32));
+    if (!core.mldsa65Verify(mlSig, testMsg, mlKeys.publicKey, PQP_CTX_BYTES)) throw new Error("ML-DSA-65 Sign/Verify round-trip failed.");
+    const badMl = new Uint8Array(mlSig); badMl[80] ^= 1;
+    if (core.mldsa65Verify(badMl, testMsg, mlKeys.publicKey, PQP_CTX_BYTES)) throw new Error("ML-DSA-65 tamper rejection failed.");
+
+    const slhSeed = new Uint8Array(48);
+    for (let i = 0; i < 48; i++) slhSeed[i] = i;
+    const slhKeys = core.slhKeygen("SLH-DSA-SHA2-128f", slhSeed);
+    const rootHex = Array.from(slhKeys.publicKey.subarray(16, 32), b => b.toString(16).padStart(2, "0")).join("");
+    if (rootHex !== "3b56e816847f000386aeec2e2bb9e1b5") throw new Error("FIPS 205 SLH-DSA-SHA2-128f PK.root KAT mismatch.");
+    const slhSig = core.slhSign("SLH-DSA-SHA2-128f", testMsg, slhKeys.secretKey, PQP_CTX_BYTES, new Uint8Array(16));
+    if (!core.slhVerify("SLH-DSA-SHA2-128f", slhSig, testMsg, slhKeys.publicKey, PQP_CTX_BYTES)) throw new Error("SLH-DSA-SHA2-128f Sign/Verify failed.");
+    const badSlh = new Uint8Array(slhSig); badSlh[200] ^= 1;
+    if (core.slhVerify("SLH-DSA-SHA2-128f", badSlh, testMsg, slhKeys.publicKey, PQP_CTX_BYTES)) throw new Error("SLH-DSA-SHA2-128f tamper rejection failed.");
+    return { katPassed: true, mlPkBytes: mlKeys.publicKey.length, slhSigBytes: slhSig.length };
+  }
+  throw new Error("Unknown engine command: " + cmd);
+}
+
+let pqcWorker = null, workerReady = false, useLocalFallback = false;
+const pendingRpc = new Map();
+let rpcSeq = 1;
+
+function setEngineBadge(text, okColor) {
+  const b = document.getElementById("workerBadge");
+  b.textContent = text;
+  if (okColor) { b.style.borderColor = "#10b981"; b.style.color = "#6ee7b7"; }
+}
+
+try {
+  const WORKER_SCRIPT =
+    pqpCryptoCoreFactory.toString() + "\n" +
+    executeCoreTask.toString() + "\n" +
+    "const enc = new TextEncoder();\n" +
+    "const PQP_CTX_BYTES = enc.encode('pqp-merkle-v1');\n" +
+    "const core = pqpCryptoCoreFactory();\n" +
+    "self.postMessage({ type: 'ready' });\n" +
+    "self.onmessage = (e) => {\n" +
+    "  const { id, cmd, payload } = e.data;\n" +
+    "  const t0 = performance.now();\n" +
+    "  try {\n" +
+    "    const result = executeCoreTask(core, cmd, payload);\n" +
+    "    self.postMessage({ id, ok: true, elapsedMs: Math.round(performance.now() - t0), result });\n" +
+    "  } catch (err) {\n" +
+    "    self.postMessage({ id, ok: false, error: err.message || String(err) });\n" +
+    "  }\n" +
+    "};\n";
+  pqcWorker = new Worker(URL.createObjectURL(new Blob([WORKER_SCRIPT], { type: "text/javascript" })));
+  const watchdog = setTimeout(() => {
+    if (!workerReady) { useLocalFallback = true; setEngineBadge("Air-Gapped Direct Engine Ready (FIPS 205 + 204)", true); }
+  }, 900);
+  pqcWorker.onmessage = (e) => {
+    if (e.data && e.data.type === "ready") {
+      workerReady = true; clearTimeout(watchdog);
+      setEngineBadge("Air-Gapped Worker Ready (FIPS 205 + 204)", true);
+      return;
+    }
+    const { id, ok, result, error, elapsedMs } = e.data;
+    const p = pendingRpc.get(id);
+    if (!p) return;
+    pendingRpc.delete(id);
+    if (ok) p.resolve({ result, elapsedMs }); else p.reject(new Error(error));
+  };
+  pqcWorker.onerror = () => {
+    if (!workerReady) { useLocalFallback = true; setEngineBadge("Air-Gapped Direct Engine Ready (FIPS 205 + 204)", true); }
+  };
+} catch (_err) {
+  useLocalFallback = true;
+  setEngineBadge("Air-Gapped Direct Engine Ready (FIPS 205 + 204)", true);
+}
+
+async function callWorker(cmd, payload) {
+  if (useLocalFallback || !pqcWorker || !workerReady) {
+    await new Promise(r => setTimeout(r, 25));
+    const t0 = performance.now();
+    const result = executeCoreTask(localCore, cmd, payload);
+    return { result, elapsedMs: Math.round(performance.now() - t0) };
+  }
+  return new Promise((resolve, reject) => {
+    const id = rpcSeq++;
+    pendingRpc.set(id, { resolve, reject });
+    pqcWorker.postMessage({ id, cmd, payload });
+  });
+}
+
+// 4. RFC 6962 BINARY MERKLE TREE & KEYFILE AES-256-GCM ENCRYPTION
+async function computeLeafHash(d) { return sha256Bytes(concatBytes(new Uint8Array([0x00]), d)); }
+async function computeNodeHash(l, r) { return sha256Bytes(concatBytes(new Uint8Array([0x01]), l, r)); }
+
+async function buildMerkleTree(fileDigestsBytes) {
+  if (fileDigestsBytes.length === 0) throw new Error("Batch requires at least one file.");
+  const leaves = [];
+  for (const d of fileDigestsBytes) leaves.push(await computeLeafHash(d));
+  const levels = [leaves];
+  let curr = leaves;
+  while (curr.length > 1) {
+    const next = [];
+    for (let i = 0; i < curr.length; i += 2) {
+      if (i + 1 < curr.length) next.push(await computeNodeHash(curr[i], curr[i + 1]));
+      else next.push(curr[i]);
+    }
+    levels.push(next); curr = next;
+  }
+  const rootHex = bytesToHex(curr[0]);
+  const proofs = leaves.map((_, leafIdx) => {
+    const path = [];
+    let idx = leafIdx;
+    for (let lvl = 0; lvl < levels.length - 1; lvl++) {
+      const layer = levels[lvl];
+      if (idx % 2 === 0) { if (idx + 1 < layer.length) path.push({ dir: "R", hash: bytesToHex(layer[idx + 1]) }); }
+      else path.push({ dir: "L", hash: bytesToHex(layer[idx - 1]) });
+      idx = Math.floor(idx / 2);
+    }
+    return path;
+  });
+  return { rootHex, proofs };
+}
+
+async function verifyMerklePath(fileSha256Hex, proof, expectedRootHex) {
+  let curr = await computeLeafHash(hexToBytes(fileSha256Hex));
+  for (const step of proof) {
+    const sib = hexToBytes(step.hash);
+    if (step.dir === "R") curr = await computeNodeHash(curr, sib);
+    else if (step.dir === "L") curr = await computeNodeHash(sib, curr);
+    else throw new Error("Invalid Merkle step direction.");
+  }
+  return bytesToHex(curr) === expectedRootHex.toLowerCase();
+}
+
+function buildCanonicalManifest(obj) {
+  return JSON.stringify({
+    alg: obj.alg,
+    epoch: Number(obj.epoch),
+    leaf_count: Number(obj.leaf_count),
+    merkle_root: obj.merkle_root.toLowerCase(),
+    mldsa_pub_hex: (obj.mldsa_pub_hex || "").toLowerCase(),
+    note: obj.note || "",
+    prev_chain_hash: obj.prev_chain_hash.toLowerCase(),
+    pub_key_hex: obj.pub_key_hex.toLowerCase(),
+    timestamp_utc: obj.timestamp_utc,
+    version: "PQP-1.0",
+  });
+}
+
+async function encryptKeyBundle(bundleObj, passphrase) {
+  const salt = window.crypto.getRandomValues(new Uint8Array(16));
+  const iv = window.crypto.getRandomValues(new Uint8Array(12));
+  const pt = enc.encode(JSON.stringify(bundleObj));
+  let ct;
+  if (HAS_SUBTLE) {
+    const keyMat = await window.crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+    const aesKey = await window.crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" }, keyMat, { name: "AES-GCM", length: 256 }, false, ["encrypt"]
+    );
+    ct = new Uint8Array(await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, pt));
+  } else {
+    const dk32 = await pbkdf2Sha256Pure32(enc.encode(passphrase), salt, 250000);
+    ct = aes256GcmEncryptPure(dk32, iv, pt);
+  }
+  return {
+    format: "PQP-ENCRYPTED-KEY-v1", kdf: "PBKDF2-SHA256-250000", cipher: "AES-256-GCM",
+    param_set: bundleObj.paramSet, pub_key_fp: bundleObj.pubKeyFp,
+    salt_b64: bytesToB64(salt), iv_b64: bytesToB64(iv), ciphertext_b64: bytesToB64(ct),
+  };
+}
+
+async function decryptKeyBundle(encJson, passphrase) {
+  const salt = b64ToBytes(encJson.salt_b64), iv = b64ToBytes(encJson.iv_b64), ct = b64ToBytes(encJson.ciphertext_b64);
+  let ptBytes;
+  if (HAS_SUBTLE) {
+    const keyMat = await window.crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+    const aesKey = await window.crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" }, keyMat, { name: "AES-GCM", length: 256 }, false, ["decrypt"]
+    );
+    ptBytes = new Uint8Array(await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, aesKey, ct));
+  } else {
+    const dk32 = await pbkdf2Sha256Pure32(enc.encode(passphrase), salt, 250000);
+    ptBytes = aes256GcmDecryptPure(dk32, iv, ct);
+  }
+  return JSON.parse(dec.decode(ptBytes));
+}
+
+// 5. UI CONTROLLERS, SELF-TEST RUNNER & PRINTABLE QR WITNESS
+let activeIdentity = null, stagedFiles = [], lastSealedEpoch = null, lastPerFileReceipts = [];
+
+function downloadBlob(filename, textContent, mimeType) {
+  const blob = new Blob([textContent], { type: mimeType });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function downloadJson(filename, dataObj) { downloadBlob(filename, JSON.stringify(dataObj, null, 2), "application/json"); }
+
+const ALL_TABS = ["tabStamp", "tabVerify", "tabKeys", "tabHelp"];
+function activateTab(tabId) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+  ALL_TABS.forEach(id => document.getElementById(id).classList.toggle("hidden", id !== tabId));
+}
+document.querySelectorAll(".tab-btn").forEach(btn => { btn.onclick = () => activateTab(btn.dataset.tab); });
+document.getElementById("btnTopHelp").onclick = () => activateTab("tabHelp");
+
+function filterHelpSections(query) {
+  const q = query.trim().toLowerCase();
+  document.querySelectorAll("#manualContent .help-section").forEach(sec => {
+    sec.classList.toggle("hidden", Boolean(q) && !sec.textContent.toLowerCase().includes(q));
+  });
+}
+function jumpToHelpTarget(targetId) {
+  activateTab("tabHelp");
+  document.getElementById("helpSearchInput").value = "";
+  filterHelpSections("");
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  const article = el.closest(".help-section") || el;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  article.classList.add("flash-focus");
+  setTimeout(() => article.classList.remove("flash-focus"), 1800);
+}
+document.querySelectorAll(".help-jump").forEach(btn => {
+  btn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); jumpToHelpTarget(btn.dataset.help); };
+});
+document.querySelectorAll(".toc-pill").forEach(pill => { pill.onclick = () => jumpToHelpTarget(pill.dataset.jump); });
+document.getElementById("helpSearchInput").oninput = (e) => filterHelpSections(e.target.value);
+document.getElementById("btnClearHelpSearch").onclick = () => { document.getElementById("helpSearchInput").value = ""; filterHelpSections(""); };
+document.getElementById("btnPrintManual").onclick = () => {
+  filterHelpSections(""); document.body.classList.add("print-manual"); window.print();
+  setTimeout(() => document.body.classList.remove("print-manual"), 600);
+};
+window.addEventListener("afterprint", () => document.body.classList.remove("print-manual"));
+
+document.getElementById("btnDownloadManualMd").onclick = () => {
+  const lines = ["# PQP Vault v1.1.0 (PQP-1.0) — Air-Gapped Single-File Reference Manual", ""];
+  document.querySelectorAll("#manualContent .help-section").forEach(sec => {
+    sec.querySelectorAll("h3, h4, p, li, table").forEach(node => {
+      const tag = node.tagName.toLowerCase();
+      if (tag === "h3") lines.push("## " + node.textContent.trim(), "");
+      else if (tag === "h4") lines.push("### " + node.textContent.trim(), "");
+      else if (tag === "p") lines.push(node.textContent.replace(/\s+/g, " ").trim(), "");
+      else if (tag === "li") {
+        if (node.parentElement && node.parentElement.closest("li")) return;
+        lines.push("- " + node.textContent.replace(/\s+/g, " ").trim());
+      } else if (tag === "table") {
+        lines.push("");
+        Array.from(node.querySelectorAll("tr")).forEach((tr, rIdx) => {
+          const cells = Array.from(tr.querySelectorAll("th, td")).map(c => c.textContent.replace(/\s+/g, " ").trim().replace(/\|/g, "\\|"));
+          lines.push("| " + cells.join(" | ") + " |");
+          if (rIdx === 0) lines.push("| " + cells.map(() => "---").join(" | ") + " |");
+        });
+        lines.push("");
+      }
+    });
+    lines.push("---", "");
+  });
+  downloadBlob("PQP_Vault_Reference_Manual.md", lines.join("\n"), "text/markdown");
+};
+
+document.getElementById("btnSelfTest").onclick = async () => {
+  const btn = document.getElementById("btnSelfTest"), stat = document.getElementById("stampStatus");
+  btn.disabled = true; btn.textContent = "Running NIST KATs...";
+  try {
+    const { result, elapsedMs } = await callWorker("selftest", {});
+    const testKey = new Uint8Array(32); testKey[0] = 0x42;
+    const testIv = new Uint8Array(12); testIv[0] = 0x99;
+    const ct = aes256GcmEncryptPure(testKey, testIv, enc.encode("PQP-1.0-AES-GCM-KAT"));
+    if (dec.decode(aes256GcmDecryptPure(testKey, testIv, ct)) !== "PQP-1.0-AES-GCM-KAT") throw new Error("Inline AES-256-GCM mismatch.");
+    if (!renderQrSvg('{"v":"PQP1","kat":"ok"}').startsWith("<svg")) throw new Error("Inline ISO 18004 QR SVG failed.");
+    btn.textContent = "Self-Test Passed"; btn.className = "action success";
+    stat.className = "status-box ok";
+    stat.textContent =
+      `BUILT-IN CRYPTOGRAPHIC SELF-TEST PASSED in ${elapsedMs} ms!\n` +
+      `• SHA-256, SHA-512, Keccak SHAKE-128/256, & Inline AES-256-GCM: VERIFIED\n` +
+      `• IETF RFC 9881 FIPS 204 ML-DSA-65 Known-Answer Vector (${result.mlPkBytes} B PK) + Tamper Rejection: VERIFIED\n` +
+      `• NIST FIPS 205 SLH-DSA-SHA2-128f Known-Answer Vector (${result.slhSigBytes} B Sig) + Tamper Rejection: VERIFIED\n` +
+      `• Inline ISO/IEC 18004 QR Code SVG Generator & Browser CSP Lock: VERIFIED`;
+  } catch (err) {
+    btn.textContent = "Self-Test FAILED"; btn.className = "action warn";
+    stat.className = "status-box err"; stat.textContent = "SELF-TEST FAILED: " + err.message;
+  } finally { btn.disabled = false; }
+};
+
+function refreshKeyUI() {
+  const sum = document.getElementById("activeKeySummary"), disp = document.getElementById("pubKeyDisplay");
+  if (!activeIdentity) { sum.textContent = "No active key."; disp.value = ""; return; }
+  const h = activeIdentity.mldsaPub ? " + ML-DSA-65 Co-Signer" : " (Pure Hash-Only)";
+  sum.innerHTML = `<b>${escapeHtml(activeIdentity.paramSet)}${h}</b><br>PubKey SHA-256: ${escapeHtml(activeIdentity.pubKeyFp)}`;
+  disp.value = `Algorithm: ${activeIdentity.paramSet}${h}\nPubKey SHA-256: ${activeIdentity.pubKeyFp}\nSLH-DSA Raw PubKey Hex (${activeIdentity.slhPub.length} B): ${bytesToHex(activeIdentity.slhPub)}`;
+  document.getElementById("btnExportEncryptedKey").disabled = false;
+  document.getElementById("btnExportPublicBundle").disabled = false;
+  document.getElementById("btnSignBatch").disabled = stagedFiles.length === 0;
+}
+
+async function generateNewIdentity(paramSet, includeMldsa) {
+  const kStat = document.getElementById("keyStatus"), sStat = document.getElementById("stampStatus");
+  kStat.className = "status-box"; kStat.textContent = `Generating ${paramSet} hypertree root offline...`;
+  sStat.textContent = `Generating ${paramSet} identity...`;
+  try {
+    const { result, elapsedMs } = await callWorker("keygen", { paramSet, includeMldsa });
+    activeIdentity = {
+      paramSet, slhPub: result.slhKeys.publicKey, slhSec: result.slhKeys.secretKey,
+      mldsaPub: result.mldsaKeys ? result.mldsaKeys.publicKey : null,
+      mldsaSec: result.mldsaKeys ? result.mldsaKeys.secretKey : null,
+      pubKeyFp: bytesToHex(await sha256Bytes(result.slhKeys.publicKey)),
+    };
+    refreshKeyUI();
+    kStat.className = "status-box ok";
+    kStat.textContent = `Generated ${paramSet} identity offline in ${elapsedMs} ms. Export an encrypted .pqpkey.json backup in Tab 3 if keeping this identity.`;
+    sStat.className = "status-box";
+    sStat.textContent = stagedFiles.length > 0 ? `Active key ready (${paramSet}). Click Seal Merkle Root.` : `Active key ready (${paramSet}). Drop files to stamp.`;
+  } catch (err) { kStat.className = "status-box err"; kStat.textContent = "Key generation failed: " + err.message; }
+}
+
+document.getElementById("btnGenerateKey").onclick = () => generateNewIdentity(document.getElementById("keyParamSelect").value, document.getElementById("chkHybridMldsa").checked);
+document.getElementById("btnQuickKey").onclick = () => generateNewIdentity("SLH-DSA-SHA2-128f", true);
+
+document.getElementById("btnExportEncryptedKey").onclick = async () => {
+  const pass = document.getElementById("keyPassphrase").value;
+  if (!pass || pass.length < 8) { alert("Enter a passphrase of at least 8 characters."); return; }
+  const encObj = await encryptKeyBundle({
+    paramSet: activeIdentity.paramSet, pubKeyFp: activeIdentity.pubKeyFp,
+    slhPubB64: bytesToB64(activeIdentity.slhPub), slhSecB64: bytesToB64(activeIdentity.slhSec),
+    mldsaPubB64: activeIdentity.mldsaPub ? bytesToB64(activeIdentity.mldsaPub) : null,
+    mldsaSecB64: activeIdentity.mldsaSec ? bytesToB64(activeIdentity.mldsaSec) : null,
+  }, pass);
+  downloadJson(`pqp_identity_${activeIdentity.pubKeyFp.slice(0, 12)}.pqpkey.json`, encObj);
+};
+
+document.getElementById("btnExportPublicBundle").onclick = () => {
+  downloadJson(`pqp_pubkey_${activeIdentity.pubKeyFp.slice(0, 12)}.pub.json`, {
+    version: "PQP-1.0-PUBKEY", param_set: activeIdentity.paramSet, pub_key_sha256: activeIdentity.pubKeyFp,
+    slh_dsa_pub_hex: bytesToHex(activeIdentity.slhPub),
+    mldsa65_pub_hex: activeIdentity.mldsaPub ? bytesToHex(activeIdentity.mldsaPub) : "",
+  });
+};
+
+document.getElementById("btnUnlockImportedKey").onclick = async () => {
+  const fileIn = document.getElementById("importKeyFileInput"), pass = document.getElementById("importKeyPass").value;
+  const kStat = document.getElementById("keyStatus");
+  if (!fileIn.files.length) { alert("Select a .pqpkey.json file first."); return; }
+  try {
+    kStat.className = "status-box";
+    kStat.textContent = "Deriving 250,000-round PBKDF2-SHA256 key & unlocking AES-256-GCM keyring...";
+    const raw = await decryptKeyBundle(JSON.parse(await fileIn.files[0].text()), pass);
+    activeIdentity = {
+      paramSet: raw.paramSet, pubKeyFp: raw.pubKeyFp,
+      slhPub: b64ToBytes(raw.slhPubB64), slhSec: b64ToBytes(raw.slhSecB64),
+      mldsaPub: raw.mldsaPubB64 ? b64ToBytes(raw.mldsaPubB64) : null,
+      mldsaSec: raw.mldsaSecB64 ? b64ToBytes(raw.mldsaSecB64) : null,
+    };
+    refreshKeyUI();
+    kStat.className = "status-box ok"; kStat.textContent = `Unlocked & activated identity ${raw.pubKeyFp.slice(0, 16)}... (${raw.paramSet}).`;
+  } catch (e) { kStat.className = "status-box err"; kStat.textContent = "Key unlock failed (verify passphrase): " + e.message; }
+};
+
+function setupDropzone(zoneId, inputId, onFiles) {
+  const dz = document.getElementById(zoneId), inp = document.getElementById(inputId);
+  dz.onclick = () => inp.click();
+  dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("dragover"); };
+  dz.ondragleave = () => dz.classList.remove("dragover");
+  dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("dragover"); onFiles(e.dataTransfer.files); };
+  inp.onchange = () => { if (inp.files.length) onFiles(inp.files); };
+}
+
+setupDropzone("stampDropzone", "stampFileInput", async (fileList) => {
+  const stat = document.getElementById("stampStatus");
+  stat.className = "status-box"; stat.textContent = `Hashing ${fileList.length} file(s) locally via SHA-256...`;
+  const t0 = performance.now();
+  for (const f of fileList) {
+    const dBytes = await sha256Bytes(new Uint8Array(await f.arrayBuffer()));
+    stagedFiles.push({ name: f.name, size: f.size, sha256Bytes: dBytes, sha256Hex: bytesToHex(dBytes) });
+  }
+  renderStagedTable();
+  stat.textContent = `Hashed ${stagedFiles.length} total file(s) locally in ${Math.round(performance.now() - t0)} ms. Ready to build Merkle root.`;
+  document.getElementById("btnSignBatch").disabled = !activeIdentity || stagedFiles.length === 0;
+});
+
+function renderStagedTable() {
+  const wrap = document.getElementById("batchFileTableWrap"), tbody = document.getElementById("batchFileTbody");
+  wrap.classList.toggle("hidden", stagedFiles.length === 0);
+  tbody.innerHTML = stagedFiles.slice(0, 50).map((f, idx) =>
+    `<tr><td>${idx + 1}</td><td>${escapeHtml(f.name)}</td><td>${f.size.toLocaleString()} B</td><td class="mono">${f.sha256Hex}</td></tr>`
+  ).join("") + (stagedFiles.length > 50 ? `<tr><td colspan="4">+ ${stagedFiles.length - 50} additional files in Merkle batch...</td></tr>` : "");
+}
+
+document.getElementById("btnClearBatch").onclick = () => {
+  stagedFiles = []; renderStagedTable();
+  document.getElementById("btnSignBatch").disabled = true; document.getElementById("stampOutputs").classList.add("hidden");
+};
+document.getElementById("btnLinkPriorEpoch").onclick = () => document.getElementById("importPrevEpochInput").click();
+document.getElementById("importPrevEpochInput").onchange = async (e) => {
+  if (!e.target.files.length) return;
+  const prev = JSON.parse(await e.target.files[0].text());
+  if (prev.chain_hash && prev.manifest) {
+    document.getElementById("prevChainHash").value = prev.chain_hash;
+    document.getElementById("epochIndex").value = String(Number(prev.manifest.epoch) + 1);
+  }
+};
+
+document.getElementById("btnSignBatch").onclick = async () => {
+  if (!activeIdentity || !stagedFiles.length) return;
+  const stat = document.getElementById("stampStatus"), btn = document.getElementById("btnSignBatch");
+  btn.disabled = true;
+  try {
+    stat.className = "status-box";
+    stat.textContent = `Building RFC 6962 binary Merkle tree across ${stagedFiles.length} file(s)...`;
+    const tMerkle0 = performance.now();
+    const { rootHex, proofs } = await buildMerkleTree(stagedFiles.map(f => f.sha256Bytes));
+    const merkleMs = Math.round(performance.now() - tMerkle0);
+
+    const epochNum = parseInt(document.getElementById("epochIndex").value, 10) || 1;
+    const prevHash = document.getElementById("prevChainHash").value.trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(prevHash)) throw new Error("Predecessor chain hash must be 64 hex characters.");
+
+    const canonicalStr = buildCanonicalManifest({
+      alg: activeIdentity.paramSet, epoch: epochNum, leaf_count: stagedFiles.length, merkle_root: rootHex,
+      mldsa_pub_hex: activeIdentity.mldsaPub ? bytesToHex(activeIdentity.mldsaPub) : "",
+      note: document.getElementById("epochNote").value.trim(), prev_chain_hash: prevHash,
+      pub_key_hex: bytesToHex(activeIdentity.slhPub),
+      timestamp_utc: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), version: "PQP-1.0",
+    });
+    const canonicalBytes = enc.encode(canonicalStr);
+
+    stat.textContent = `Merkle root ${rootHex.slice(0, 16)}... built in ${merkleMs} ms.\nSigning single 32-byte root offline with ${activeIdentity.paramSet}...`;
+    const { result, elapsedMs } = await callWorker("sign", {
+      paramSet: activeIdentity.paramSet, msgBytes: canonicalBytes,
+      slhSecretKey: activeIdentity.slhSec, mldsaSecretKey: activeIdentity.mldsaSec,
+    });
+
+    const chainHashHex = bytesToHex(await sha256Bytes(concatBytes(canonicalBytes, result.slhSig)));
+    const epochAnchor = {
+      type: "PQP-EPOCH-ANCHOR-v1", manifest: JSON.parse(canonicalStr), pub_key_sha256: activeIdentity.pubKeyFp,
+      slh_dsa_sig_b64: bytesToB64(result.slhSig), mldsa65_sig_b64: result.mldsaSig ? bytesToB64(result.mldsaSig) : "",
+      chain_hash: chainHashHex,
+      leaves: stagedFiles.map((f, i) => ({ leaf_index: i, filename: f.name, size_bytes: f.size, file_sha256: f.sha256Hex })),
+    };
+    lastSealedEpoch = epochAnchor;
+
+    const mode = document.getElementById("receiptMode").value;
+    lastPerFileReceipts = stagedFiles.map((f, i) => {
+      const rec = {
+        type: "PQP-FILE-RECEIPT-v1", filename: f.name, size_bytes: f.size, file_sha256: f.sha256Hex,
+        leaf_index: i, merkle_proof: proofs[i], epoch_chain_hash: chainHashHex,
+      };
+      if (mode === "portable") {
+        rec.epoch_anchor = {
+          manifest: epochAnchor.manifest, pub_key_sha256: epochAnchor.pub_key_sha256,
+          slh_dsa_sig_b64: epochAnchor.slh_dsa_sig_b64, mldsa65_sig_b64: epochAnchor.mldsa65_sig_b64,
+          chain_hash: epochAnchor.chain_hash,
+        };
+      }
+      return rec;
+    });
+
+    document.getElementById("prevChainHash").value = chainHashHex;
+    document.getElementById("epochIndex").value = String(epochNum + 1);
+
+    stat.className = "status-box ok";
+    stat.textContent =
+      `SEALED Epoch #${epochNum} across ${stagedFiles.length} file(s) offline in ${elapsedMs} ms!\n` +
+      `• SLH-DSA Signature: ${result.slhSig.length.toLocaleString()} B total -> ${(result.slhSig.length / stagedFiles.length).toFixed(1)} B/file amortized\n` +
+      `• Per-File Merkle Path: ${proofs[0].length} sibling hashes (${proofs[0].length * 32} B)\n` +
+      `• Chain Hash (safe to cross-witness publicly): ${chainHashHex}`;
+    document.getElementById("stampOutputs").classList.remove("hidden");
+  } catch (err) {
+    stat.className = "status-box err"; stat.textContent = "Signing failed: " + err.message;
+  } finally { btn.disabled = false; }
+};
+
+document.getElementById("btnDownloadEpoch").onclick = () => {
+  if (lastSealedEpoch) downloadJson(`pqp_epoch_${String(lastSealedEpoch.manifest.epoch).padStart(4, "0")}.epoch.pqp.json`, lastSealedEpoch);
+};
+document.getElementById("btnDownloadAllReceipts").onclick = () => {
+  lastPerFileReceipts.forEach((rec, i) => setTimeout(() => downloadJson(`${rec.filename}.pqp.json`, rec), i * 120));
+};
+
+document.getElementById("btnPrintWitness").onclick = () => {
+  if (!lastSealedEpoch) return;
+  document.body.classList.remove("print-manual");
+  const m = lastSealedEpoch.manifest;
+  const qrPayload = JSON.stringify({
+    v: "PQP1", e: m.epoch, r: m.merkle_root,
+    p: lastSealedEpoch.pub_key_sha256.slice(0, 32), c: lastSealedEpoch.chain_hash,
+  });
+  document.getElementById("printQrBox").innerHTML = renderQrSvg(qrPayload, 3, 2);
+  document.getElementById("prAlg").textContent = m.alg + (m.mldsa_pub_hex ? " + ML-DSA-65" : "");
+  document.getElementById("prEpoch").textContent = m.epoch;
+  document.getElementById("prTime").textContent = m.timestamp_utc;
+  document.getElementById("prCount").textContent = m.leaf_count;
+  document.getElementById("prNote").textContent = m.note || "—";
+  document.getElementById("prPubFp").textContent = lastSealedEpoch.pub_key_sha256;
+  document.getElementById("prPubHex").textContent = m.pub_key_hex;
+  document.getElementById("prMerkle").textContent = m.merkle_root;
+  document.getElementById("prPrev").textContent = m.prev_chain_hash;
+  document.getElementById("prChain").textContent = lastSealedEpoch.chain_hash;
+  document.getElementById("prFiles").textContent = lastSealedEpoch.leaves
+    .slice(0, 25).map(l => `[#${l.leaf_index}] ${l.file_sha256}  ${l.filename} (${l.size_bytes} B)`).join("\n");
+  window.print();
+};
+
+let loadedVerifyReceipt = null, loadedArtifactFile = null;
+setupDropzone("verifyReceiptDrop", "verifyReceiptInput", async (files) => {
+  loadedVerifyReceipt = JSON.parse(await files[0].text());
+  document.getElementById("verifyReceiptLabel").textContent = `Loaded: ${files[0].name} (${loadedVerifyReceipt.type})`;
+});
+setupDropzone("verifyArtifactDrop", "verifyArtifactInput", async (files) => {
+  loadedArtifactFile = files[0];
+  document.getElementById("verifyArtifactLabel").textContent = `Target file: ${files[0].name} (${files[0].size.toLocaleString()} B)`;
+});
+
+document.getElementById("btnPinOfficialRelease").onclick = () => {
+  if (/^[0-9a-f]{64}$/.test(OFFICIAL_RELEASE_PUBKEY_FP) && !/^0{64}$/.test(OFFICIAL_RELEASE_PUBKEY_FP)) {
+    document.getElementById("verifyExpectedPubFp").value = OFFICIAL_RELEASE_PUBKEY_FP;
+  } else {
+    alert("No custom publisher pin embedded yet. Run build_airgapped_html.py with your Master Release Key to embed your fingerprint.");
+  }
+};
+document.getElementById("btnClearPin").onclick = () => {
+  document.getElementById("verifyExpectedPubFp").value = "";
+};
+
+document.getElementById("btnRunVerify").onclick = async () => {
+  const vStat = document.getElementById("verifyStatus");
+  vStat.className = "status-box";
+  try {
+    if (!loadedVerifyReceipt) throw new Error("Drop or select a .pqp.json receipt first.");
+    let anchor = null;
+    const isFileReceipt = loadedVerifyReceipt.type === "PQP-FILE-RECEIPT-v1";
+    if (loadedVerifyReceipt.type === "PQP-EPOCH-ANCHOR-v1") anchor = loadedVerifyReceipt;
+    else if (isFileReceipt) {
+      if (loadedVerifyReceipt.epoch_anchor) anchor = loadedVerifyReceipt.epoch_anchor;
+      else {
+        const epIn = document.getElementById("verifyEpochInput");
+        if (!epIn.files.length) throw new Error("Ultra-compact receipt requires selecting its shared .epoch.pqp.json file.");
+        anchor = JSON.parse(await epIn.files[0].text());
+      }
+    } else throw new Error("Unrecognized receipt JSON schema.");
+
+    const manifest = anchor.manifest, canonicalBytes = enc.encode(buildCanonicalManifest(manifest));
+    const slhSig = b64ToBytes(anchor.slh_dsa_sig_b64), slhPub = hexToBytes(manifest.pub_key_hex);
+
+    if (bytesToHex(await sha256Bytes(concatBytes(canonicalBytes, slhSig))) !== anchor.chain_hash.toLowerCase()) {
+      throw new Error("Tamper detected: epoch chain_hash does not match manifest + signature!");
+    }
+    const calcPubFp = bytesToHex(await sha256Bytes(slhPub));
+    const pinnedFp = document.getElementById("verifyExpectedPubFp").value.trim().toLowerCase();
+    if (pinnedFp && pinnedFp !== calcPubFp) {
+      throw new Error(`Signer public-key pin mismatch! Expected ${pinnedFp}, got ${calcPubFp}`);
+    }
+
+    let fileDigestHex = "";
+    if (isFileReceipt) {
+      const manualHex = document.getElementById("verifyManualHash").value.trim().toLowerCase();
+      if (loadedArtifactFile) fileDigestHex = bytesToHex(await sha256Bytes(new Uint8Array(await loadedArtifactFile.arrayBuffer())));
+      else if (/^[0-9a-f]{64}$/.test(manualHex)) fileDigestHex = manualHex;
+      else throw new Error("Drop the original target file (or paste its 64-hex SHA-256) to verify against this receipt.");
+
+      if (fileDigestHex !== loadedVerifyReceipt.file_sha256.toLowerCase()) {
+        throw new Error("FILE MODIFIED: Artifact SHA-256 does not match receipt leaf digest!");
+      }
+      if (!(await verifyMerklePath(fileDigestHex, loadedVerifyReceipt.merkle_proof, manifest.merkle_root))) {
+        throw new Error("MERKLE PROOF INVALID: Leaf path does not resolve to signed epoch Merkle root!");
+      }
+    }
+
+    vStat.textContent = `Merkle & structural checks passed. Verifying ${manifest.alg} hypertree signature offline...`;
+    const { result, elapsedMs } = await callWorker("verify", {
+      paramSet: manifest.alg, msgBytes: canonicalBytes, slhSig, slhPublicKey: slhPub,
+      mldsaSig: anchor.mldsa65_sig_b64 ? b64ToBytes(anchor.mldsa65_sig_b64) : null,
+      mldsaPublicKey: manifest.mldsa_pub_hex ? hexToBytes(manifest.mldsa_pub_hex) : null,
+    });
+
+    if (!result.slhValid) throw new Error("SLH-DSA signature verification FAILED!");
+    if (result.mldsaValid === false) throw new Error("ML-DSA-65 co-signature verification FAILED!");
+
+    vStat.className = "status-box ok";
+    vStat.textContent =
+      `AUTHENTIC POST-QUANTUM PROVENANCE VERIFIED OFFLINE in ${elapsedMs} ms!\n` +
+      `• Epoch #${manifest.epoch} | Timestamp (UTC): ${manifest.timestamp_utc}\n` +
+      `• FIPS 205 ${manifest.alg}: VALID` +
+      (result.mldsaValid ? ` | FIPS 204 ML-DSA-65 Co-Signature: VALID` : "") + `\n` +
+      (isFileReceipt ? `• Artifact SHA-256 (${loadedVerifyReceipt.filename}): ${fileDigestHex}\n` : "") +
+      `• Merkle Root (${manifest.leaf_count} batch leaves): ${manifest.merkle_root}\n` +
+      `• Signer Public Key SHA-256: ${calcPubFp}` +
+      (pinnedFp ? `\n• Signer Pin Match: CONFIRMED` : "");
+  } catch (err) {
+    vStat.className = "status-box err";
+    vStat.textContent = "VERIFICATION FAILED: " + err.message;
+  }
+};
+</script>
+</body>
+</html>

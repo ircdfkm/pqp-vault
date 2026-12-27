@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-pqp-receipt">
+    <comment>PQP Post-Quantum Provenance Receipt</comment>
+    <sub-class-of type="application/json"/>
+    <glob pattern="*.pqp.json" weight="80"/>
+    <glob pattern="*.epoch.pqp.json" weight="85"/>
+    <glob pattern="*.pqp" weight="80"/>
+  </mime-type>
+  <mime-type type="application/x-pqp-keyring">
+    <comment>PQP Encrypted Post-Quantum Keyring</comment>
+    <sub-class-of type="application/json"/>
+    <glob pattern="*.pqpkey.json" weight="85"/>
+    <glob pattern="*.pqpkey" weight="85"/>
+  </mime-type>
+</mime-info>

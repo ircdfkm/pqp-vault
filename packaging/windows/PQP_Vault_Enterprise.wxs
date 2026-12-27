@@ -1,0 +1,20 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="PQP Vault Post-Quantum Provenance"
+           Manufacturer="PQP Vault Open Standard"
+           Version="1.1.1.0"
+           UpgradeCode="8F6D342A-9B7C-4D1E-A532-7C8E91F024B2"
+           Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of PQP Vault is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="PQPIcon.ico" SourceFile="..\..\assets\pqp_vault.ico" />
+    <Property Id="ARPPRODUCTICON" Value="PQPIcon.ico" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="PQP Vault" />
+    </StandardDirectory>
+
+    <Feature Id="MainFeature" Title="PQP Vault Desktop &amp; CLI" Level="1">
+      <Files Directory="INSTALLFOLDER" Include="..\..\dist\PQP_Vault\**" />
+    </Feature>
+  </Package>
+</Wix>

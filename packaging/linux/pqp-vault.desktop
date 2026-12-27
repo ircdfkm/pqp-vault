@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=PQP Vault
+GenericName=Post-Quantum Provenance & Merkle Timestamping
+Comment=Seal and verify files offline with NIST FIPS 205 SLH-DSA & RFC 6962 Merkle trees
+Exec=pqp-vault --open %f
+Icon=pqp-vault
+Terminal=false
+Categories=Security;Utility;Archiving;Development;
+MimeType=application/x-pqp-receipt;application/x-pqp-keyring;
+StartupWMClass=Pqp_enterprise_desktop
+Keywords=PQC;SLH-DSA;Timestamp;Provenance;Merkle;Cryptography;

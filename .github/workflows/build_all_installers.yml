@@ -1,0 +1,169 @@
+name: Build Cross-Platform v1.1.0 Installers & Seal Air-Gapped SLH-DSA-256s Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  prepare-release-pin:
+    runs-on: ubuntu-24.04
+    outputs:
+      pubkey_fp: ${{ steps.pin.outputs.pubkey_fp }}
+      has_ephemeral_key: ${{ steps.pin.outputs.has_ephemeral_key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Mint or Pin Publisher Public Key Before Fan-Out Across OS Builders
+        id: pin
+        env:
+          OFFLINE_PIN_FP: ${{ vars.PQP_OFFICIAL_PUBKEY_FP }}
+        run: |
+          pip install cryptography
+          if [ -n "$OFFLINE_PIN_FP" ]; then
+            echo "pubkey_fp=$OFFLINE_PIN_FP" >> "$GITHUB_OUTPUT"
+            echo "has_ephemeral_key=false" >> "$GITHUB_OUTPUT"
+          else
+            mkdir -p /tmp/ci_key_bundle
+            openssl rand -hex 24 > /tmp/ci_key_bundle/pass.txt
+            export PQP_CI_PASS="$(cat /tmp/ci_key_bundle/pass.txt)"
+            OUT_JSON=$(python3 -B tools/build_airgapped_html.py --prepare-only \
+              --input web/pqp_universal_app.html \
+              --key /tmp/ci_key_bundle/ci_master_256s.pqpkey.json \
+              --generate-key --param SLH-DSA-SHA2-256s \
+              --passphrase-env PQP_CI_PASS)
+            FP=$(echo "$OUT_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin)['pub_key_sha256'])")
+            echo "pubkey_fp=$FP" >> "$GITHUB_OUTPUT"
+            echo "has_ephemeral_key=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.pin.outputs.has_ephemeral_key == 'true'
+        with:
+          name: ci-ephemeral-signing-bundle
+          path: /tmp/ci_key_bundle/*
+          retention-days: 1
+
+  build-windows:
+    needs: prepare-release-pin
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ensure Inno Setup Compiler Installed
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "$env:ProgramFiles\Inno Setup 7\ISCC.exe") -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            winget install --id JRSoftware.InnoSetup.7 -e --accept-package-agreements --accept-source-agreements
+          }
+      - name: Build Windows Setup .exe & Portable .exe (Pinned with Unified Release Key)
+        shell: pwsh
+        run: .\packaging\windows\build_windows_installer.ps1 -PinOnlyPubkeyFp "${{ needs.prepare-release-pin.outputs.pubkey_fp }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-windows-x64
+          path: |
+            dist/installers/*.exe
+            dist/installers/*.zip
+
+  build-linux:
+    needs: prepare-release-pin
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Tcl/Tk & Build Tools
+        run: sudo apt-get update && sudo apt-get install -y python3-tk binutils file
+      - name: Build Linux .deb, .AppImage & .tar.gz (Pinned with Unified Release Key)
+        env:
+          PQP_OFFICIAL_PUBKEY_FP: ${{ needs.prepare-release-pin.outputs.pubkey_fp }}
+        run: ./packaging/linux/build_linux_installers.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-linux-x86_64
+          path: |
+            dist/installers/*.deb
+            dist/installers/*.AppImage
+            dist/installers/*.tar.gz
+
+  build-macos:
+    needs: prepare-release-pin
+    strategy:
+      matrix:
+        include:
+          # Note: Migrate macos-15 to macos-26 prior to Nov 2027 runner retirement
+          - runner: macos-15
+            label: arm64
+          - runner: macos-15-intel
+            label: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build macOS .app, .dmg & .pkg (Pinned with Unified Release Key)
+        env:
+          PQP_OFFICIAL_PUBKEY_FP: ${{ needs.prepare-release-pin.outputs.pubkey_fp }}
+        run: ./packaging/macos/build_macos_installers.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-macos-${{ matrix.label }}
+          path: |
+            dist/installers/*.dmg
+            dist/installers/*.pkg
+
+  seal-unified-pqc-release:
+    needs: [prepare-release-pin, build-windows, build-linux, build-macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          path: all_installers_staging
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        if: needs.prepare-release-pin.outputs.has_ephemeral_key == 'true'
+        with:
+          name: ci-ephemeral-signing-bundle
+          path: /tmp/ci_key_bundle
+      - name: Seal Air-Gapped HTML + All Cross-Platform Installers Under Unified SLH-DSA-SHA2-256s Root
+        env:
+          DOMAIN_NAME: ${{ vars.PQP_DOMAIN || 'pqpvault.example' }}
+        run: |
+          pip install cryptography
+          if [ "${{ needs.prepare-release-pin.outputs.has_ephemeral_key }}" = "true" ]; then
+            export PQP_CI_PASS="$(cat /tmp/ci_key_bundle/pass.txt)"
+            python3 -B tools/build_airgapped_html.py \
+              --input web/pqp_universal_app.html \
+              --extra-files all_installers_staging \
+              --out-dir unified_release_v1_1_0 \
+              --zip-out unified_release_v1_1_0/PQP_Vault_v1.1.0_Complete_Signed_Release.zip \
+              --key /tmp/ci_key_bundle/ci_master_256s.pqpkey.json \
+              --passphrase-env PQP_CI_PASS \
+              --domain "$DOMAIN_NAME" \
+              --version-tag "v1.1.0" \
+              --note "Unified Cross-Platform v1.1.0 Release (Win + Linux + macOS + Air-Gapped HTML)"
+            rm -rf /tmp/ci_key_bundle
+          else
+            mkdir -p unified_release_v1_1_0
+            cp -a all_installers_staging/. unified_release_v1_1_0/
+            python3 -B tools/build_airgapped_html.py --prepare-only \
+              --input web/pqp_universal_app.html \
+              --html-out unified_release_v1_1_0/pqp_universal_app.html \
+              --pin-only-fp "${{ needs.prepare-release-pin.outputs.pubkey_fp }}"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PQP_Vault_v1.1.0_Complete_Signed_Release
+          path: unified_release_v1_1_0/**

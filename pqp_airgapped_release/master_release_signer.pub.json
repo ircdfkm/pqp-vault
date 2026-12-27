@@ -1,0 +1,7 @@
+{
+  "version": "PQP-1.0-PUBKEY",
+  "param_set": "SLH-DSA-SHA2-256s",
+  "pub_key_sha256": "c9da96dc5f768435a82a6c5e7bb48866f800109598e936c410448187dbfcbd29",
+  "slh_dsa_pub_hex": "c63e7c82fb2f1a149654a8e6b82d890dcf01b9c975f10139b5ceb2885c4ec550d0ae831db83ccbbb49d4b60f8a64ac5f1a6aadc177050ca11c84d0877dd4e720",
+  "mldsa65_pub_hex": ""
+}
